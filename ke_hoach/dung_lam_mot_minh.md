@@ -109,7 +109,7 @@ Xuất phát từ bản tốt nhất của A4. Lưới, quy tắc chọn và cá
 |---|---|---|
 | Optimizer và lr | SGD + momentum 0,9 lr 0,01; Adam lr 1e-3; Adam lr 5e-4; AdamW lr 1e-3 | `--opt`, `--lr`, `--momentum` đã có |
 | Lịch lr (với optimizer thắng) | none, step, cosine, linear | `--sched` đã có |
-| Làm thêm: khởi tạo, hàm kích hoạt | Như file của Minh Quân | Cần viết thêm code |
+| Làm thêm: khởi tạo, hàm kích hoạt | Như file của Minh Quân | ✅ Làm 2026-11-30, chỉ báo val (`--init`, `a4rs_leaky`, `a4rs_swish`). Kết quả: `NHAT_KY.md` mục 2026-12-01, báo cáo mục 3.10. Cùng đợt làm thêm mạng 33 conv và 2 cách chia khác |
 
 Khoảng 7 cấu hình × 3 seed, mỗi lần vài phút.
 

@@ -791,6 +791,102 @@ Sổ chung của nhóm, Dũng giữ. Từ 2026-11-19 nhóm chỉ còn Dũng, k�
     - Báo chỗ nào muốn viết lại, rút gọn hoặc thêm.
   - **Chưa làm:** đổi sang Word hoặc PDF; slide thuyết trình (kế hoạch chưa nhắc).
 
+**2026-11-30** (nhánh `dung/lam-them`, tách từ `dung/bao-cao`)
+- **Phần làm thêm: Dũng yêu cầu làm cả ba phần.**
+  1. A5: khởi tạo và hàm kích hoạt (kế hoạch cũ `ke_hoach/nguoi_3_minh_quan_A3-A7.md`, mục A5).
+  2. A4: mạng rất sâu, để thử có suy biến không (hạn chế đã ghi ở A4, mục 2026-11-20).
+  3. Đổi cách chia tập, để đo điểm dao động bao nhiêu theo cách chia (đề xuất ở mục A1b).
+  - **Quyết định của Dũng về test:** phần làm thêm của A5 và A4 chỉ báo trên val. Test đã chấm một lần ngày 2026-11-23 cho cấu hình đã chốt. Nếu có bản thắng trên val thì cũng không đổi cấu hình đã chốt, vì việc chọn diễn ra sau khi đã thấy test. Phần 3 chấm test của chính mỗi cách chia mới. Việc này không dùng để chọn gì.
+- **Cách làm, ghi trước khi chạy.** Mọi bản đều xuất phát từ cấu hình đã chốt (A4-res-sâu, `a4rs`, tăng cường `a3`, Adam 1e-3, lr không đổi, batch 128, 30 epoch), 3 seed, đổi một yếu tố.
+  - **Khởi tạo** (`src/models/khoi_tao.py`, `train.py --init`; giáo trình 4.3, trang 58–62):
+    - `default`: mặc định của PyTorch, `kaiming_uniform_(a=√5)`, tức var(w) = 1/(3·N_in). Chính là A4-res-sâu, không chạy lại.
+    - `he`: Gaussian, var(w) = 2/N_in (giáo trình 4.3.4).
+    - `xavier`: Gaussian, var(w) = 2/(N_in + N_out), bản của bài gốc (giáo trình 4.3.3 nêu cả bản này lẫn bản 1/N_in của Caffe).
+    - `normal001`: Gaussian, độ lệch chuẩn 0,01.
+    - Áp cho trọng số mọi conv và FC; bias của FC về 0; BN giữ γ = 1, β = 0. Đường mặc định không đổi gì, nên các lần chạy cũ tái lập như trước.
+  - **Hàm kích hoạt:** `a4rs_leaky` (LeakyReLU 0,01) và `a4rs_swish` (SiLU) thay mọi ReLU của `a4rs`. Số tham số giữ nguyên 1.239.764. ReLU là A4-res-sâu.
+  - **Mạng rất sâu** (`a4pr`, `a4rr`): giữ 4 tầng 32–256 kênh, số block mỗi tầng (3, 4, 6, 3) như ResNet-34 (He 2016, Bảng 1), tổng 1 + 2·16 = 33 conv 3×3.
+    - `a4pr` không có nhánh tắt: 5.293.396 tham số. Tính tay: 1.195.860 của plain-sâu cộng 11 block thêm (37.120 + 221.952 + 1.477.120 + 2.361.344 = 4.097.536).
+    - `a4rr` thêm 43.904 tham số nhánh tắt, tổng 5.337.300.
+    - `src.summary` khớp cả hai. Ba mạng A4 cũ vẫn nạp được `best.pt` đã lưu.
+    - So `a4pr` với `a4ps` (9 conv) để xem suy biến; so `a4rr` với `a4rs` để xem kết nối tắt.
+    - Chạy thử 1 epoch: 79–83 giây mỗi epoch (`a4rs`: 21 giây), tức khoảng 40 phút mỗi lần chạy.
+  - **Cách chia khác** (`src/data/make_manifest_chia.py`):
+    - Chép nguyên hàm `assign` của `du_lieu/scripts/make_split.py`, lấy nhóm frame từ `manifest.csv`, đổi seed chia thành 1 và 2. Ghi `data/vn_signs_crops/manifest_chia{1,2}.csv` và `du_lieu/crops_info_chia{1,2}.json` (mean/std trên train của mỗi cách chia). Không sửa `du_lieu/splits` hay `manifest.csv`.
+    - **Kiểm thuật toán:** trả 5 chỗ sửa nhãn (B1, C4, C5) về nhãn archive rồi chạy seed 0: trùng 3191/3191 ảnh với split đang dùng. Vậy script chép đúng thuật toán.
+    - Hai cách chia mới dùng nhãn đã sửa. Ảnh cùng tập với split đang dùng: seed 1 là 77,3%, seed 2 là 75,6%. Số lớp val/test: seed 1 là 35/41, seed 2 là 36/40. 11 lớp không có ở test vẫn y như cũ (seed 2 thiếu thêm lớp 33).
+    - Train `a4rs` 3 seed trên mỗi cách chia, tên `a4rs_adam_lr0.001_auga3_chia{1,2}_s{0,1,2}`, rồi chấm test của chính cách chia đó một lần. Macro-F1 tính trên các lớp có ở test của từng cách chia.
+  - **Đo tín hiệu và gradient lúc khởi tạo** (`src/kiem_khoi_tao.py`; một batch 128 ảnh train, chưa train). Bảng ghi std đầu ra của conv (trước BN), loss ban đầu và chuẩn gradient. Loss khi đoán đều 52 lớp là ln 52 = 3,951.
+
+    | Mạng | Khởi tạo | Std conv đầu → giữa → cuối | Loss ban đầu | ‖grad‖ conv đầu | ‖grad‖ FC cuối |
+    |---|---|---|---|---|---|
+    | A1 (không BN) | default | 0,49 → 0,030 → 0,021 | 3,955 | 1,5·10⁻³ | 0,024 |
+    | A1 | he | 1,37 → 1,82 → 1,78 | 5,593 | 2,29 | 7,63 |
+    | A1 | xavier | 0,40 → 0,089 → 0,061 | 3,941 | 0,083 | 0,16 |
+    | A1 | **normal001** | 0,050 → 2,8·10⁻⁵ → **6,5·10⁻⁶** | 3,951 | **5,7·10⁻⁶** | 1,1·10⁻⁵ |
+    | A4-res-sâu (BN) | default | 0,48 → 0,57 → 0,57 | 3,963 | 0,27 | 1,66 |
+    | A4-res-sâu | he | 1,45 → 1,37 → 1,42 | 4,457 | 0,35 | 2,03 |
+    | A4-res-sâu | xavier | 0,42 → 0,79 → 0,82 | 4,387 | 1,08 | 1,98 |
+    | A4-res-sâu | **normal001** | 0,053 → 0,23 → 0,11 | 3,974 | **0,96** | 1,64 |
+
+    - **Không có BN (A1), N(0; 0,01) làm tín hiệu và gradient gần như triệt tiêu.** Std giảm khoảng 10 lần qua mỗi lớp. Gradient ở conv đầu chỉ 5,7·10⁻⁶. Đúng như giáo trình 4.3.2: trọng số quá nhỏ thì phương sai giảm dần qua từng lớp.
+    - Mặc định của PyTorch trên A1 cũng làm tín hiệu nhỏ dần (0,49 xuống 0,02), vì var(w) = 1/(3·N_in) nhỏ hơn mức 2/N_in mà ReLU cần. He giữ std khoảng 1,4–1,8 qua các lớp, đúng mục đích của nó.
+    - **Có BN (A4-res-sâu), mọi cách khởi tạo đều cho gradient cỡ 0,3–1,1.** BN chia lại cho độ lệch chuẩn của batch ngay sau mỗi conv, nên cỡ trọng số ban đầu gần như không ảnh hưởng tín hiệu đi tiếp.
+  - **Dự đoán, ghi trước khi chạy:**
+    1. **Khởi tạo:** với BN sau mọi conv, 4 cách khởi tạo cho val macro-F1 chênh nhau trong mức nhiễu khoảng ±0,04 (mục A5). N(0; 0,01) không làm hỏng việc train như ở mạng không BN.
+    2. **Hàm kích hoạt:** LeakyReLU 0,01 gần như ReLU (độ dốc phần âm rất nhỏ), nên hoà. Swish cũng nhiều khả năng hoà.
+    3. **Mạng rất sâu:** bài ResNet (Bảng 2, Hình 4) thấy mạng trơn 34 lớp có lỗi train cao hơn mạng trơn 18 lớp trên ImageNet, dù có BN. Dự đoán `a4pr` (33 conv) có train loss cao hơn `a4ps` (9 conv), tức có suy biến. `a4rr` thì không: train loss bằng hoặc thấp hơn `a4rs`. Không chắc chắn, vì dữ liệu ở đây nhỏ hơn ImageNet nhiều và chỉ có 30 epoch.
+    4. **Cách chia:** test macro-F1 giữa các cách chia chênh nhau nhiều hơn độ lệch chuẩn giữa các seed (0,03), vì mỗi cách chia có cảnh test khác nhau và nhiều lớp chỉ có 1 cảnh ở test (Thí nghiệm 3).
+  - **Thứ tự chạy** (nối tiếp, chạy nền trên MPS, 27 lần, ước tính 7–8 giờ): khởi tạo (9), hàm kích hoạt (6), cách chia (6), mạng rất sâu (6).
+
+**2026-12-01** (nhánh `dung/lam-them`)
+- **Kết quả phần làm thêm.** 27/27 lần chạy xong, không lỗi, từ 21:35 ngày 30/11 đến 02:59 ngày 01/12 (`ket_qua.csv`, `thi_nghiem` A5-init-*, A5-act-*, Chia-1, Chia-2, A4-plain-rat-sau, A4-res-rat-sau). Mỗi lần 30 epoch, chọn epoch theo val macro-F1. Val macro-F1 tính trên 35 lớp. Mọi số dạng trung bình ± độ lệch chuẩn của 3 seed.
+  - **Khởi tạo và hàm kích hoạt** (so với A4-res-sâu, val 0,6517 ± 0,0139):
+
+    | Bản | Val macro-F1 | Chênh | Train loss epoch 5 | Train loss epoch 30 |
+    |---|---|---|---|---|
+    | default (A4-res-sâu) | 0,6517 ± 0,0139 | — | 0,682 | 0,029 |
+    | init he | 0,6305 ± 0,0192 | −0,021 | 0,586 | 0,031 |
+    | init xavier | 0,6643 ± 0,0304 | +0,013 | 0,586 | 0,029 |
+    | init normal001 | 0,6049 ± 0,0143 | −0,047 | 0,998 | 0,056 |
+    | LeakyReLU 0,01 | 0,6683 ± 0,0190 | +0,017 | 0,686 | 0,034 |
+    | Swish (SiLU) | 0,6970 ± 0,0341 | +0,045 | 0,676 | 0,030 |
+
+    Train loss là trung bình trên ảnh đã tăng cường trong epoch (cột `train_loss` của `log.csv`), trung bình 3 seed.
+    - **Dự đoán 1 đúng một phần.** He và Xavier hoà với mặc định (chênh nhỏ hơn độ lệch chuẩn). N(0; 0,01) vẫn train được, không chết như A1 không có BN, nhưng thấp hơn 0,047: lớn hơn độ lệch chuẩn của cả hai bên và vượt ngưỡng ±0,04 đã đoán. Bằng chứng là nó học chậm hơn: train loss epoch 5 là 0,998 so với 0,59–0,68 của ba bản kia, và đến epoch 30 vẫn gấp đôi (0,056 so với 0,029). Ở bảng đo lúc khởi tạo, BN giữ được gradient (0,96), nên chỗ chậm có lẽ đến từ lớp FC cuối và nhánh tắt, nơi không có BN chuẩn hoá lại. Đây là giả thuyết, chưa đo.
+    - **Dự đoán 2 đúng với LeakyReLU, sai với Swish.** LeakyReLU hơn 0,017, nhỏ hơn độ lệch chuẩn, nên hoà. Swish hơn 0,045, lớn hơn độ lệch chuẩn của cả hai bên. Theo quy tắc chọn đặt trước, Swish thắng trên val. Nhưng seed 2 của Swish chỉ đạt 0,658, ngang mặc định. 3 seed chưa đủ để chắc.
+  - **Mạng rất sâu (33 conv)** so với mạng 9 conv cùng loại. "Train sạch" là `src.evaluate --split train`: `best.pt`, chế độ eval, không tăng cường, 52 lớp.
+
+    | Mạng | Số conv | Tham số | Val macro-F1 | Train loss epoch 20 / 30 | Train sạch loss | Train sạch acc |
+    |---|---|---|---|---|---|---|
+    | A4-plain-sâu `a4ps` | 9 | 1.195.860 | 0,6605 ± 0,0244 | 0,053 / 0,029 | 0,0153 ± 0,0028 | 0,9963 ± 0,0011 |
+    | A4-plain-rất-sâu `a4pr` | 33 | 5.293.396 | 0,7272 ± 0,1011 | 0,299 / 0,122 | 0,0941 ± 0,0772 | 0,9736 ± 0,0252 |
+    | A4-res-sâu `a4rs` | 9 | 1.239.764 | 0,6517 ± 0,0139 | 0,072 / 0,029 | 0,0311 ± 0,0093 | 0,9927 ± 0,0029 |
+    | A4-res-rất-sâu `a4rr` | 33 | 5.337.300 | 0,7367 ± 0,0384 | 0,062 / 0,043 | 0,0372 ± 0,0093 | 0,9894 ± 0,0026 |
+
+    - **Dự đoán 3 đúng ở phía train.** Ở mọi epoch đã xem (1, 5, 10, 20, 30), `a4pr` có train loss cao hơn `a4ps`. Train sạch loss gấp 6 lần (0,094 so với 0,015) và acc thấp hơn 2,3 điểm. Mạng trơn sâu hơn khớp train kém hơn: đúng là suy biến như He 2016 (Bảng 2, Hình 4). `a4rr` gần như bằng `a4rs` (train sạch loss 0,037 so với 0,031): kết nối tắt bỏ được suy biến. `a4pr` cũng dao động giữa các seed hơn hẳn: val có độ lệch chuẩn 0,10, train sạch loss có độ lệch chuẩn 0,077.
+    - **Nhưng trên val, cả hai mạng 33 conv đều tốt hơn mạng 9 conv.** `a4rr` hơn `a4rs` 0,085, lớn hơn 2 lần độ lệch chuẩn của mỗi bên. `a4pr` hơn `a4ps` 0,067, nhưng độ lệch chuẩn 0,10, nên theo quy tắc là hoà. Khác với ImageNet trong bài ResNet, ở đây mạng 9 conv đã khớp train gần hết (99,3–99,6%) mà val chỉ 0,65. Cái giới hạn val là overfitting, không phải khả năng khớp train. Nên mạng sâu khớp train kém hơn một chút vẫn có thể tổng quát tốt hơn. Vì sao mạng sâu tổng quát tốt hơn thì chưa đo. Có thể do vùng nhìn (receptive field) rộng hơn, hoặc do nhiễu của BN ở 33 lớp. Đây là giả thuyết.
+    - Best epoch của `a4pr` là 29/29/29 và val F1 vẫn tăng từ epoch 20 (0,613) đến 30 (0,659). Vậy 30 epoch chưa đủ cho mạng này, kết quả có thể còn thấp hơn khả năng thật.
+    - **Ảnh hưởng tới cấu hình đã chốt:** nếu thử mạng rất sâu trước khi chốt, `a4rr` sẽ được chọn (val 0,737 so với 0,652). Theo quyết định của Dũng ngày 2026-11-30, không đổi cấu hình đã chốt và không chấm test cho `a4rr`, vì việc chọn diễn ra sau khi đã thấy test. Ghi vào phần hạn chế của báo cáo.
+  - **Đổi cách chia tập** (`a4rs`, cùng cấu hình; mỗi cách chia chấm test của chính nó một lần, `src.evaluate --cham-test`, ngày 2026-12-01):
+
+    | Cách chia | Ảnh cùng tập với chia 0 | Lớp val/test | Val macro-F1 | Test macro-F1 | Val − test |
+    |---|---|---|---|---|---|
+    | Chia 0 (đang dùng) | 100% | 35/41 | 0,6517 ± 0,0139 | 0,4969 ± 0,0306 | 0,155 |
+    | Chia 1 | 77,3% | 35/41 | 0,5846 ± 0,0140 | 0,5221 ± 0,0142 | 0,063 |
+    | Chia 2 | 75,6% | 36/40 | 0,6299 ± 0,0104 | 0,5161 ± 0,0253 | 0,114 |
+
+    - Điểm test từng seed: chia 1 là 0,5306 / 0,5057 / 0,5299; chia 2 là 0,5254 / 0,5355 / 0,4875.
+    - **Dự đoán 4 sai.** Giữa 3 cách chia, trung bình test lệch nhau 0,013 (độ lệch chuẩn của 3 giá trị trung bình; khoảng 0,497–0,522, rộng 0,025). Mức đó không lớn hơn độ lệch chuẩn giữa các seed (0,014–0,031). Cách chia đang dùng cho test thấp nhất trong 3, nhưng chỉ thấp hơn khoảng 0,02.
+    - **Val dao động theo cách chia nhiều hơn test** (0,585–0,652, rộng 0,067). Khoảng cách val − test thay đổi từ 0,06 đến 0,15. Vậy khoảng cách 0,155 ở cách chia đang dùng (Thí nghiệm 3, H4) một phần do cách chia: val của chia 0 dễ hơn val của hai cách chia kia. Còn phần lớn khoảng cách vẫn có ở mọi cách chia (ít nhất 0,06).
+    - Hai cách chia mới có test là cảnh khác (chỉ 75–77% ảnh giữ nguyên tập), nên con số 0,50–0,52 không phải may mắn của một bộ test.
+- **Cập nhật báo cáo** (`bao_cao/bao_cao.md`, bản nháp 2):
+  - Thêm mục 3.10 cho phần làm thêm, và Hình 9 (`bao_cao/hinh/h9_a4_rat_sau.png`, vẽ bằng `src/ve_hinh_bao_cao.py`).
+  - Sửa các chỗ có nhắc tới phần này: tóm tắt, mục 3.6, hỏi đáp 7.2 và 7.4, hạn chế, lệnh tái lập.
+  - Mục hạn chế ghi thêm: cấu hình đã chốt không còn là bản tốt nhất trên val. `a4rr` đạt 0,737 và Swish 0,697 trên val. Hai bản này không được chấm test.
+  - Vẽ lại 8 hình cũ, ra y hệt bản trước.
+- **Chưa làm:** commit nhánh `dung/lam-them` (chờ Dũng đồng ý).
+
 **2026-11-09**
 - Nhận kết quả catalog: đã xem đủ 683/683 box (599 Đúng, 80 Không rõ, 4 Sai). Chi tiết ở mục G.
 - Xoay lại 39 ảnh 1319–1357, xoá 3 box sai lớp 16, đổi tên lớp 26 (bản copy). Box giảm từ 8332 còn 8329.

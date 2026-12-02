@@ -26,6 +26,7 @@ from src.data.augment import AUGMENTS
 from src.data.dataset import CropDataset, load_mean_std
 from src.evaluate import metrics, predict
 from src.models import get_model
+from src.models.khoi_tao import INITS, khoi_tao
 from src.utils import append_ket_qua, count_params, pick_device, set_seed
 
 
@@ -61,6 +62,7 @@ def main():
     ap.add_argument("--wd", type=float, default=0.0, help="weight decay")
     ap.add_argument("--sched", default="none", choices=["none", "step", "cosine", "linear"])
     ap.add_argument("--augment", default="none", choices=list(AUGMENTS))
+    ap.add_argument("--init", default="default", choices=INITS, help="khởi tạo trọng số (A5 làm thêm)")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--size", type=int, default=64)
@@ -79,7 +81,8 @@ def main():
     aug = "" if args.augment == "none" else f"_aug{args.augment}"
     wd = f"_wd{args.wd:g}" if args.wd else ""
     sch = "" if args.sched == "none" else f"_{args.sched}"
-    name = args.name or f"{args.model}_{args.opt}_lr{args.lr:g}{wd}{sch}{aug}_s{args.seed}"
+    ini = "" if args.init == "default" else f"_init{args.init}"
+    name = args.name or f"{args.model}_{args.opt}_lr{args.lr:g}{wd}{sch}{aug}{ini}_s{args.seed}"
     run_dir = os.path.join(args.out, name)
     if os.path.exists(os.path.join(run_dir, "best.pt")):
         raise SystemExit(f"Dừng: {run_dir} đã có kết quả. Đặt --name khác hoặc xoá thư mục đó.")
@@ -96,7 +99,7 @@ def main():
     train_dl = torch.utils.data.DataLoader(train_ds, batch_size=args.batch, shuffle=True, generator=g)
     val_dl = torch.utils.data.DataLoader(val_ds, batch_size=256)
 
-    model = get_model(args.model, size=args.size).to(device)
+    model = khoi_tao(get_model(args.model, size=args.size), args.init).to(device)
     n_params = count_params(model)
     opt = make_optimizer(args.opt, model.parameters(), args.lr, args.momentum, args.wd)
     sched = make_scheduler(args.sched, opt, args.epochs)
@@ -155,7 +158,7 @@ def main():
                        md5_nhan=info["md5_nhan"], so_tham_so=n_params, epoch=best["epoch"],
                        thoi_gian_phut=round(minutes, 1), val_chinh=round(best["f1"], 4),
                        ghi_chu=f"val acc {best['acc']:.4f}; {args.opt} lr {args.lr:g} wd {args.wd:g} {args.sched} "
-                               f"aug {args.augment}; {device}. {args.ghi_chu}".strip())
+                               f"aug {args.augment} init {args.init}; {device}. {args.ghi_chu}".strip())
     else:
         print("Không có --nguoi nên không ghi ket_qua/ket_qua.csv (chạy thử).")
 

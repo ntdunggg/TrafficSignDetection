@@ -175,6 +175,11 @@ def main():
                [("lr", "Learning rate (thang log)", "lr"), ("train_loss", "Train loss (thang log)", "loss"),
                 ("val_macro_f1", "Val macro-F1 (35 lớp)", "macro-F1")],
                "A5: lịch lr với Adam 1e-3", logy=("lr", "train_loss"))
+    hinh_duong("h9_a4_rat_sau", [("a4ps_adam_lr0.001_auga3", "plain 9 conv"),
+                                 ("a4pr_adam_lr0.001_auga3", "plain 33 conv"),
+                                 ("a4rs_adam_lr0.001_auga3", "res 9 conv"),
+                                 ("a4rr_adam_lr0.001_auga3", "res 33 conv")],
+               o3, "A4 làm thêm: mạng trơn 33 conv train kém hơn mạng trơn 9 conv", logy=("train_loss",))
     rows = ket_qua()
     hinh_test(rows)
     hinh_tn5()

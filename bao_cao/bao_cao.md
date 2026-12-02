@@ -5,8 +5,8 @@
 | | |
 |---|---|
 | Sinh viên | Dũng (MSSV: ...) |
-| Mã nguồn | repo này, nhánh `dung/bao-cao` |
-| Ngày | 2026-11-24 (bản nháp đầu) |
+| Mã nguồn | repo này, nhánh `dung/lam-them` |
+| Ngày | 2026-12-01 (bản nháp 2, thêm mục 3.10) |
 
 Báo cáo ghép từ sổ [`NHAT_KY.md`](../NHAT_KY.md) và bảng [`ket_qua/ket_qua.csv`](../ket_qua/ket_qua.csv). Mỗi con số trong báo cáo đều có ở hai file đó; chỗ nào lấy từ đâu đã ghi kèm. Bảng tính tay đầy đủ của từng mạng ở [`ket_qua/bang_tham_so.md`](../ket_qua/bang_tham_so.md).
 
@@ -28,7 +28,9 @@ Ba kết quả chính:
    - chia theo nhóm frame: **0,467 ± 0,041** (41 lớp chung).
 
    Con số 0,96 đo khả năng nhớ cảnh đã thấy, không đo khả năng nhận biển ở cảnh mới.
-2. **Xây mạng từng bậc giúp được, nhưng ít.** Test macro-F1 (41 lớp) tăng gần như đúng theo thứ tự xây mạng: A0 LeNet 0,434 → A2 VGG + BN 0,467 → A3-a (thêm tăng cường dữ liệu) 0,497 ≈ A4 có kết nối tắt 0,497 → ensemble 3 kiến trúc **0,544 ± 0,044**. Mỗi bậc liền kề chỉ hơn nhau cỡ một độ lệch chuẩn.
+2. **Xây mạng từng bậc giúp được, nhưng ít.** Test macro-F1 (41 lớp) tăng gần như đúng theo thứ tự xây mạng: A0 LeNet 0,434 → A2 VGG + BN 0,467 → A3-a (thêm tăng cường dữ liệu) 0,497 ≈ A4 có kết nối tắt 0,497 → ensemble 3 kiến trúc **0,544 ± 0,044**. Mỗi bậc liền kề chỉ hơn nhau cỡ một độ lệch chuẩn. Phần làm thêm sau khi chấm test (mục 3.10) có hai kết quả:
+   - Mạng trơn 33 conv có suy biến: khớp train kém hơn mạng trơn 9 conv. Kết nối tắt bỏ được suy biến này.
+   - Đổi cách chia tập thì test macro-F1 vẫn ở khoảng 0,50–0,52.
 3. **Cái khó nằm ở dữ liệu.** Nhiều lớp chỉ có 1–4 cảnh quay ở train. Khi cảnh test khác cảnh train, recall rơi về gần 0. Cỡ ảnh cắt không giải thích được lỗi. Một bộ phát hiện khác hẳn (YOLOv8s train từ đầu, test mAP50-95 **0,343 ± 0,034**) kém ở đúng những lớp mà mạng phân loại kém: tương quan từng lớp là 0,80.
 
 ---
@@ -370,7 +372,7 @@ Cấu hình train như A3-a: Adam 1e-3, tăng cường `a3`, không dropout. Vì
 *Hình 3. A4: mạng sâu (cam, xanh lá) có train loss thấp hơn mạng nông (xanh dương) ở mọi epoch, tức không có suy biến.*
 
 **Trả lời câu hỏi A4:**
-- **Không thấy suy biến ở độ sâu này, đúng như dự đoán.** Mạng trơn sâu có train loss thấp hơn mạng trơn nông ở cả 30 epoch (0,029 so với 0,174 ở e30), train acc sạch 0,996 so với 0,954.
+- **Không thấy suy biến ở độ sâu này, đúng như dự đoán.** Mạng trơn sâu có train loss thấp hơn mạng trơn nông ở cả 30 epoch (0,029 so với 0,174 ở e30), train acc sạch 0,996 so với 0,954. Ở 33 conv thì có suy biến (mục 3.10).
 - Không có suy biến nên kết nối tắt không có gì để sửa: ở e30 train loss của res-sâu và plain-sâu bằng nhau. Kết nối tắt chỉ giúp **hội tụ nhanh hơn ở vài epoch đầu** (e1–e3: 2,18 / 1,35 / 1,04 so với 2,40 / 1,53 / 1,16).
 - Trên val, plain-sâu và res-sâu hoà (chênh 0,009).
 - Plain-nông thiếu khớp (train acc sạch 0,954). Nó khác plain-sâu ở cả độ sâu, số tham số và RF (19 so với 49), nên không tách được yếu tố nào gây ra.
@@ -458,6 +460,88 @@ Chấm test một lần ngày 2026-11-23, theo danh sách đã chốt trước. 
   1. **6 lớp có ở test mà không có ở val** (11, 20, 33, 38, 43, 50; 182 ảnh cắt). F1 trên 6 lớp này khoảng 0,37–0,39, trên 35 lớp còn lại 0,48–0,52 (A2, A3-a, A4-res-sâu).
   2. **Trên cùng 35 lớp, test vẫn thấp hơn val khoảng 0,13** (A4-res-sâu: 0,516 so với 0,652). Test là các nhóm frame khác val. Thêm nữa, F1 val được chọn ở đỉnh của một đường dao động nên lạc quan (đã dự đoán ở A5).
 - Test loss: A0, A1 là 4,1–5,5; A4-res-sâu 1,7–2,5. A0, A1 sai mà rất tự tin.
+
+### 3.10. Làm thêm sau khi chấm test: khởi tạo, hàm kích hoạt, mạng rất sâu, cách chia khác
+
+Phần này làm ngày 2026-11-30, sau khi đã chấm test cho cấu hình chốt (mục 3.9).
+- **Quy tắc đặt trước khi chạy:**
+  - Mọi bản xuất phát từ A4-res-sâu và chỉ đổi một yếu tố.
+  - Phần khởi tạo, hàm kích hoạt và mạng rất sâu **chỉ báo trên val**. Bản nào thắng trên val cũng không thay cấu hình đã chốt. Lý do: nếu đổi bây giờ thì việc chọn đã diễn ra sau khi thấy test.
+  - Phần đổi cách chia chấm test của chính mỗi cách chia mới, một lần. Kết quả đó không dùng để chọn gì.
+- Các dự đoán ghi trước ở `NHAT_KY.md`, mục 2026-11-30. Kết quả ở mục 2026-12-01.
+
+**Khởi tạo** (`src/models/khoi_tao.py`; giáo trình 4.3, trang 58–62). Bốn cách, áp cho mọi conv và FC:
+- mặc định của PyTorch, `kaiming_uniform_(a=√5)`, tức var(w) = 1/(3·N_in);
+- He: var(w) = 2/N_in;
+- Xavier: var(w) = 2/(N_in + N_out);
+- Gaussian với độ lệch chuẩn 0,01.
+
+Trước khi train, cho một batch 128 ảnh train qua mạng và lan truyền ngược một lần (`src/kiem_khoi_tao.py`):
+
+| Mạng | Khởi tạo | Std đầu ra conv: đầu → giữa → cuối | ‖grad‖ conv đầu |
+|---|---|---|---|
+| A1 (không BN) | mặc định | 0,49 → 0,030 → 0,021 | 1,5·10⁻³ |
+| A1 | He | 1,37 → 1,82 → 1,78 | 2,29 |
+| A1 | N(0; 0,01) | 0,050 → 2,8·10⁻⁵ → 6,5·10⁻⁶ | 5,7·10⁻⁶ |
+| A4-res-sâu (BN) | mặc định | 0,48 → 0,57 → 0,57 | 0,27 |
+| A4-res-sâu | He | 1,45 → 1,37 → 1,42 | 0,35 |
+| A4-res-sâu | N(0; 0,01) | 0,053 → 0,23 → 0,11 | 0,96 |
+
+- **Không có BN:** N(0; 0,01) làm tín hiệu nhỏ đi khoảng 10 lần qua mỗi lớp, và gradient ở conv đầu gần như bằng 0. Đúng như giáo trình 4.3.2: trọng số quá nhỏ thì phương sai giảm dần qua từng lớp. He giữ được std quanh 1,4–1,8, đúng mục đích của nó.
+- **Có BN:** mọi cách khởi tạo đều cho gradient cỡ 0,3–1. BN chia lại cho độ lệch chuẩn của batch ngay sau mỗi conv.
+
+**Kết quả train, khởi tạo và hàm kích hoạt** (val macro-F1, 35 lớp, 3 seed):
+
+| Bản | Val macro-F1 | Chênh so với mặc định | Train loss e5 / e30 |
+|---|---|---|---|
+| A4-res-sâu (mặc định, ReLU) | 0,6517 ± 0,0139 | — | 0,682 / 0,029 |
+| Khởi tạo He | 0,6305 ± 0,0192 | −0,021 | 0,586 / 0,031 |
+| Khởi tạo Xavier | 0,6643 ± 0,0304 | +0,013 | 0,586 / 0,029 |
+| Khởi tạo N(0; 0,01) | 0,6049 ± 0,0143 | −0,047 | 0,998 / 0,056 |
+| LeakyReLU 0,01 | 0,6683 ± 0,0190 | +0,017 | 0,686 / 0,034 |
+| Swish (SiLU) | 0,6970 ± 0,0341 | +0,045 | 0,676 / 0,030 |
+
+- **He và Xavier hoà với mặc định**, đúng như dự đoán: có BN thì cỡ trọng số ban đầu không quan trọng mấy.
+- **N(0; 0,01) vẫn train được**, khác hẳn A1 không có BN, **nhưng kém 0,047 và học chậm hơn**: train loss ở e5 là 0,998, ba bản kia 0,59–0,68. Mức kém này lớn hơn độ lệch chuẩn của cả hai bên. Vậy BN giảm mạnh ảnh hưởng của khởi tạo nhưng không xoá hết. Vì sao vẫn chậm thì chưa đo. Có thể do lớp FC cuối và nhánh tắt, là những chỗ không có BN đứng ngay sau.
+- **LeakyReLU hoà với ReLU** (chênh 0,017, nhỏ hơn độ lệch chuẩn). Với độ dốc 0,01 ở phần âm, nó gần như là ReLU.
+- **Swish hơn ReLU 0,045**, lớn hơn độ lệch chuẩn của cả hai bên. Theo quy tắc chọn thì Swish thắng trên val. Nhưng seed 2 chỉ đạt 0,658, ngang ReLU, nên 3 seed chưa đủ để chắc. Dự đoán "Swish hoà" là sai.
+
+**Mạng rất sâu.** Giữ 4 tầng 32–256 kênh, đổi số block mỗi tầng thành (3, 4, 6, 3) như ResNet-34 (He 2016, Bảng 1). Tổng là 1 + 2·16 = 33 conv 3×3.
+- A4-plain-rất-sâu không có nhánh tắt: 5.293.396 tham số. Tính tay: 1.195.860 của plain-sâu cộng 4.097.536 của 11 block thêm.
+- A4-res-rất-sâu có nhánh tắt: 5.337.300 tham số.
+
+"Train sạch" là chấm lại train bằng `best.pt` ở chế độ eval, không tăng cường.
+
+| Mạng | Conv | Tham số | Val macro-F1 | Train loss e20 / e30 | Train sạch loss | Train sạch acc |
+|---|---|---:|---|---|---|---|
+| A4-plain-sâu | 9 | 1.195.860 | 0,6605 ± 0,0244 | 0,053 / 0,029 | 0,015 | 0,9963 |
+| **A4-plain-rất-sâu** | 33 | 5.293.396 | 0,7272 ± 0,1011 | **0,299 / 0,122** | **0,094** | **0,9736** |
+| A4-res-sâu | 9 | 1.239.764 | 0,6517 ± 0,0139 | 0,072 / 0,029 | 0,031 | 0,9927 |
+| A4-res-rất-sâu | 33 | 5.337.300 | **0,7367 ± 0,0384** | 0,062 / 0,043 | 0,037 | 0,9894 |
+
+![Hình 9](hinh/h9_a4_rat_sau.png)
+
+*Hình 9. Mạng 33 conv so với mạng 9 conv. Mạng trơn 33 conv (cam) có train loss cao hơn hẳn ở mọi epoch; mạng có kết nối tắt 33 conv (vàng) thì không.*
+
+- **Có suy biến ở mạng trơn 33 conv.** Mạng này khớp train kém hơn mạng trơn 9 conv ở mọi epoch: train sạch loss gấp 6 lần, acc thấp hơn 2,3 điểm. Đây là điều bài ResNet thấy trên ImageNet (Bảng 2, Hình 4). Mạng 9 conv ở mục 3.6 chưa đủ sâu để thấy hiện tượng này.
+- **Kết nối tắt bỏ được suy biến.** Mạng có kết nối tắt 33 conv có train loss gần bằng mạng 9 conv (train sạch loss 0,037 so với 0,031). Mạng trơn 33 conv còn dao động giữa các seed hơn hẳn: val có độ lệch chuẩn 0,10, mạng có kết nối tắt chỉ 0,038.
+- **Nhưng trên val, cả hai mạng 33 conv đều tốt hơn mạng 9 conv.** Mạng có kết nối tắt hơn 0,085, gấp hơn 2 lần độ lệch chuẩn. Mạng trơn hơn 0,067, nhưng độ lệch chuẩn tới 0,10 nên theo quy tắc là hoà.
+  - Khác ImageNet ở chỗ: ở đây mạng 9 conv đã khớp train gần hết (99,3–99,6%), mà val chỉ khoảng 0,65. Thứ giới hạn val là overfitting, không phải khả năng khớp train. Nên một mạng khớp train kém hơn một chút vẫn có thể tổng quát tốt hơn.
+  - Vì sao mạng sâu tổng quát tốt hơn thì chưa đo. Có thể do vùng nhìn rộng hơn, hoặc do nhiễu của BN qua 33 lớp. Đây là giả thuyết.
+- Epoch tốt nhất của mạng trơn 33 conv là 29 ở cả 3 seed, và val F1 còn tăng đến cuối. **30 epoch chưa đủ cho mạng này.**
+- **Ảnh hưởng tới cấu hình đã chốt.** Nếu thử mạng rất sâu trước khi chốt, mạng có kết nối tắt 33 conv đã được chọn (val 0,737 so với 0,652). Theo quy tắc ở đầu mục, không đổi cấu hình đã chốt và không chấm test cho mạng này (mục 8).
+
+**Đổi cách chia tập.** Chạy lại thuật toán chia theo nhóm frame (mục 2.3) với seed chia 1 và 2 (`src/data/make_manifest_chia.py`). Kiểm thuật toán: chạy seed 0 trên nhãn gốc thì ra đúng split đang dùng, trùng 3191/3191 ảnh. Train A4-res-sâu 3 seed trên mỗi cách chia, rồi chấm test của chính cách chia đó.
+
+| Cách chia | Ảnh cùng tập với chia 0 | Lớp val / test | Val macro-F1 | Test macro-F1 | Val − test |
+|---|---|---|---|---|---|
+| Chia 0 (đang dùng) | 100% | 35 / 41 | 0,6517 ± 0,0139 | 0,4969 ± 0,0306 | 0,155 |
+| Chia 1 | 77,3% | 35 / 41 | 0,5846 ± 0,0140 | 0,5221 ± 0,0142 | 0,063 |
+| Chia 2 | 75,6% | 36 / 40 | 0,6299 ± 0,0104 | 0,5161 ± 0,0253 | 0,114 |
+
+- **Điểm test ổn định giữa các cách chia, ngược với dự đoán.** Trung bình test của 3 cách chia nằm trong khoảng 0,497–0,522. Độ lệch chuẩn giữa 3 cách chia là 0,013, không lớn hơn độ lệch chuẩn giữa các seed (0,014–0,031). Cách chia đang dùng cho test thấp nhất, nhưng chỉ thấp hơn khoảng 0,02.
+- **Val dao động theo cách chia nhiều hơn test** (0,585–0,652), nên khoảng cách val − test thay đổi từ 0,06 đến 0,15. Khoảng cách 0,155 ở cách chia đang dùng một phần do val của nó dễ hơn. Phần còn lại, ít nhất 0,06, có ở mọi cách chia.
+- Vậy con số test macro-F1 khoảng 0,50 của mạng chốt không phải may rủi của một bộ test. Con số val cụ thể thì phụ thuộc cách chia nhiều hơn.
 
 ---
 
@@ -685,6 +769,15 @@ A0: 342.056, lớp Linear 2704→120 chiếm 94,9%. A1: 2.397.780, lớp Linear 
 - Không luôn tốt hơn: A1 sâu hơn và gấp 7 lần tham số A0 mà không hơn A0 trên val.
 - Overfitting là tốt trên train, kém trên dữ liệu mới. Suy biến là mạng sâu hơn mà **kém hơn ngay trên train**, tức là vấn đề tối ưu, không phải vấn đề khái quát.
 - Ở độ sâu 9 conv có BN, nhóm không thấy suy biến: mạng trơn sâu train tốt hơn mạng nông. Kết nối tắt chỉ làm hội tụ nhanh hơn ở vài epoch đầu (mục 3.6).
+- Ở 33 conv thì thấy suy biến (mục 3.10).
+  - Mạng trơn 33 conv có train sạch loss 0,094, mạng trơn 9 conv chỉ 0,015. Train acc là 97,4% so với 99,6%.
+  - Thêm kết nối tắt thì train loss về lại mức của mạng 9 conv (0,037). Lý do: mỗi block chỉ cần học phần dư F(x) = H(x) − x. Muốn block "không làm gì" thì chỉ cần đẩy F về 0, dễ hơn nhiều so với học một ánh xạ đồng nhất qua hai conv và ReLU.
+  - Dù khớp train kém hơn, mạng trơn 33 conv không kém trên val. Lý do: ở đây val bị giới hạn bởi overfitting, không phải bởi khả năng khớp train.
+
+**Khởi tạo có quan trọng khi đã có BN không? Hàm kích hoạt khác ReLU có giúp gì không?**
+- Không có BN (A1), khởi tạo N(0; 0,01) làm tín hiệu nhỏ đi khoảng 10 lần qua mỗi lớp, và gradient ở conv đầu chỉ còn 5,7·10⁻⁶.
+- Có BN (A4-res-sâu), He và Xavier hoà với mặc định. N(0; 0,01) vẫn train được, nhưng chậm hơn và kém 0,047.
+- LeakyReLU hoà với ReLU. Swish hơn ReLU 0,045 trên val, nhưng chưa chắc với 3 seed (mục 3.10).
 
 ### 7.3. Huấn luyện
 
@@ -710,7 +803,14 @@ Trên test, A7-kiến trúc 0,544 so với 0,497 của mạng đơn đã chốt:
 
 **Biển nào hay bị nhầm với biển nào, có phải vì ảnh cắt nhỏ không?** Mục 5.2. Không phải vì ảnh cắt nhỏ.
 
-**Vì sao val cao hơn test 0,14–0,19?** 6 lớp không có ở val, test là cảnh khác val, và F1 val được chọn ở đỉnh của đường dao động (mục 3.9).
+**Vì sao val cao hơn test 0,14–0,19?** Ba lý do (mục 3.9):
+- 6 lớp không có ở val.
+- Test là cảnh khác val.
+- F1 val được chọn ở đỉnh của một đường dao động.
+
+Đổi cách chia thì khoảng cách val − test chỉ còn 0,06–0,11 (mục 3.10). Vậy một phần khoảng cách là do val của cách chia đang dùng dễ hơn.
+
+**Điểm test có phụ thuộc cách chia không?** Ít hơn dự đoán. Ba cách chia cho test macro-F1 trung bình 0,497, 0,522 và 0,516. Độ lệch chuẩn giữa ba cách chia là 0,013, không lớn hơn độ lệch chuẩn giữa các seed (mục 3.10).
 
 ---
 
@@ -718,15 +818,22 @@ Trên test, A7-kiến trúc 0,544 so với 0,497 của mạng đơn đã chốt:
 
 **Dữ liệu và cách chia**
 - Nhóm frame được suy từ độ giống ảnh, không có video gốc. Một đoạn đường quay hai lần ở góc khác có thể không bị gộp, nên có thể còn một ít rò rỉ mà phép đo không thấy.
-- 11/52 lớp không đánh giá được. Nhiều lớp ở test chỉ có một cảnh, nên điểm từng lớp dao động mạnh và phụ thuộc cách chia (59–74% ảnh giữ nguyên tập khi đổi seed chia). Chưa đo độ dao động do cách chia (chỉ đo độ dao động do seed huấn luyện).
+- 11/52 lớp không đánh giá được. Nhiều lớp ở test chỉ có một cảnh, nên điểm từng lớp dao động mạnh và phụ thuộc cách chia.
+- Độ dao động do cách chia mới đo với 2 cách chia khác, cho một mạng (mục 3.10).
+  - Macro-F1 trung bình trên test ổn định, nhưng điểm từng lớp thì chưa so giữa các cách chia.
+  - Hai cách chia mới giữ nguyên tập cho 75–77% ảnh, chưa phải 3 bộ test độc lập hẳn với nhau.
 - Không ước lượng được tỉ lệ biển bị sót nhãn.
 
 **Thí nghiệm**
 - 3 seed là ít: nhiều mức chênh giữa các cấu hình nằm trong mức nhiễu khoảng ±0,04 (mục 3.7). Lựa chọn A3-a không có ý nghĩa thống kê (p ≈ 0,27).
 - Chọn checkpoint theo F1 lớn nhất trên val làm số val lạc quan.
-- 30 epoch cố định: A3-da và SGD chưa học xong.
-- A5 dùng lưới nhỏ, đổi từng yếu tố, không dùng random search như slide bài 5 khuyên. SGD chỉ thử một mức lr. Phần khởi tạo (He, Xavier) và hàm kích hoạt của A5 chưa làm.
-- A4 chỉ thử đến 9 conv, nên chưa trả lời được "mạng trơn rất sâu có suy biến không" trên dữ liệu này.
+- 30 epoch cố định: A3-da, SGD và mạng trơn 33 conv chưa học xong.
+- A5 dùng lưới nhỏ, đổi từng yếu tố, không dùng random search như slide bài 5 khuyên. SGD chỉ thử một mức lr.
+- **Cấu hình đã chốt không phải bản tốt nhất trên val trong mọi bản đã thử.**
+  - Mạng rất sâu, khởi tạo và hàm kích hoạt chỉ được thử sau khi đã chấm test (mục 3.10).
+  - Trên val, mạng có kết nối tắt 33 conv (0,737) và Swish (0,697) hơn cấu hình chốt (0,652).
+  - Không đổi cấu hình và không chấm test cho các bản này. Nếu đổi thì việc chọn sẽ diễn ra sau khi đã thấy test.
+  - Nên trên test, chưa biết các bản này hơn bao nhiêu.
 - Train trên MPS không tất định hoàn toàn: cùng seed có thể ra số hơi khác.
 - B0 không tìm lr. B1 (hệ hai giai đoạn) đã bị cắt, nên H2 không có số liệu của hệ hai giai đoạn hoàn chỉnh.
 - H3 không có ảnh thật ngoài phân phối (ban đêm, thành phố khác).
@@ -750,6 +857,13 @@ python -m src.ensemble --name A7-kientruc-s0 --runs data/runs_a/a2_adam_lr0.001_
 python -m src.phan_tich_test --runs data/runs_a/a4rs_adam_lr0.001_auga3_s0 data/runs_a/a4rs_adam_lr0.001_auga3_s1 data/runs_a/a4rs_adam_lr0.001_auga3_s2 --hinh bao_cao/hinh/h7_cm_test.png
 python -m src.ood_nen --runs data/runs_a/a4rs_adam_lr0.001_auga3_s0 data/runs_a/a4rs_adam_lr0.001_auga3_s1 data/runs_a/a4rs_adam_lr0.001_auga3_s2
 python -m src.ve_hinh_bao_cao
+# Mục 3.10, phần làm thêm
+python -m src.kiem_khoi_tao --models a1 a4rs
+python -m src.train --model a4rs --augment a3 --init he --seed 0
+python -m src.train --model a4rs_swish --augment a3 --seed 0
+python -m src.train --model a4rr --augment a3 --seed 0
+python -m src.data.make_manifest_chia --seed 1
+python -m src.train --model a4rs --augment a3 --seed 0 --name a4rs_adam_lr0.001_auga3_chia1_s0 --manifest data/vn_signs_crops/manifest_chia1.csv --info du_lieu/crops_info_chia1.json
 ```
 
 B0: dán `src/yolo/b0_train.py` vào notebook Kaggle (GPU, có Internet), sửa `SEED`, chạy Save & Run All.
