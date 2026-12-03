@@ -10,7 +10,17 @@ Agent giúp người dùng làm và hiểu bài. Không làm thay đến mức n
 
 ## 1. Đầu mỗi phiên
 
-1. Hỏi người dùng là ai trong 4 người, nếu họ chưa nói:
+**Từ 2026-11-19 nhóm chỉ còn Dũng.** Người dùng là Dũng, không cần hỏi. Đọc theo thứ tự:
+1. [`README.md`](README.md).
+2. [`ke_hoach/dung_lam_mot_minh.md`](ke_hoach/dung_lam_mot_minh.md): kế hoạch hiện tại, thay cho phân công 4 người.
+3. [`ke_hoach/00_chung.md`](ke_hoach/00_chung.md): quy tắc chung, môi trường, cách chạy trên Kaggle.
+4. Các mục của `NHAT_KY.md` mà kế hoạch chỉ tới, và vài mục mới nhất ở "Lịch sử thay đổi".
+
+Nói lại ngắn cho người dùng: đang ở bước nào của kế hoạch, việc tiếp theo là gì.
+
+Các file kế hoạch `nguoi_2..4` và sổ trong `nhat_ky/` chỉ còn là lịch sử. Đọc chúng khi kế hoạch mới trỏ tới để lấy mô tả chi tiết thí nghiệm. Không sửa chúng, không làm theo phân công trong đó. Phần còn lại của mục này là cách làm cũ khi nhóm có 4 người, giữ lại làm lịch sử.
+
+1. (Cũ) Hỏi người dùng là ai trong 4 người, nếu họ chưa nói:
 
    | Vai | Người | Kế hoạch | Sổ ghi |
    |---|---|---|---|
@@ -35,7 +45,7 @@ Không làm những việc sau, kể cả khi người dùng nhờ. Nếu ngư�
 - **Lật ngang ảnh.** Không `RandomHorizontalFlip`, không lật dọc. YOLO phải đặt `fliplr=0`. Lý do: nhiều lớp chỉ khác nhau ở chiều trái/phải (`NHAT_KY.md` mục D1).
 - **Sửa dữ liệu dùng chung.** Không sửa bản gốc `archive` (trên máy Dũng), `data/vn_signs_yolo/`, `du_lieu/splits/`. Cần bản biến thể thì báo Dũng.
 - **Chấm test để chọn cấu hình.** Mọi lựa chọn dựa trên val. Test chỉ chấm một lần cho cấu hình đã chốt, đúng thời điểm ghi trong kế hoạch.
-- **Đưa vào git:** ảnh, ảnh cắt, trọng số (`.pt`, `.pth`, `.ckpt`), thư mục `data/`, `catalog/`, `runs/`. Ảnh có người và biển số xe, không đăng công khai.
+- **Đưa vào git:** ảnh, ảnh cắt, trọng số (`.pt`, `.pth`, `.ckpt`), thư mục `data/`, `catalog/`, `runs/`. Ảnh không đưa vào git. Dataset trên Kaggle được để công khai (Dũng đổi luật 2026-11-22, ảnh gốc vốn từ dataset công khai). Ảnh tự chụp vẫn không đăng công khai.
 - **Sửa file của người khác:** kế hoạch, sổ ghi, code đang do người khác làm. Cần sửa thì báo người dùng để họ trao đổi với người kia.
 - **Sửa `NHAT_KY.md`**, trừ khi người dùng là Dũng.
 

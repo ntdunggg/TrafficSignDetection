@@ -1,6 +1,6 @@
 # Nhật ký dự án: nhận diện biển báo giao thông Việt Nam
 
-Sổ chung của nhóm, Dũng giữ. Sổ riêng của từng người ở `nhat_ky/`, cách ghi ở `AGENTS.md`. Trước 2026-11-10 file này tên là `DATASET_REVIEW.md`. Mục A–D rà soát dataset `archive`, mục E là kế hoạch và thí nghiệm, mục F–H là câu hỏi.
+Sổ chung của nhóm, Dũng giữ. Từ 2026-11-19 nhóm chỉ còn Dũng, kế hoạch ở `ke_hoach/dung_lam_mot_minh.md`. Sổ riêng cũ của từng người ở `nhat_ky/` chỉ còn làm lịch sử. Cách ghi ở `AGENTS.md`. Trước 2026-11-10 file này tên là `DATASET_REVIEW.md`. Mục A–D rà soát dataset `archive`, mục E là kế hoạch và thí nghiệm, mục F–H là câu hỏi.
 
 Đây là bản ghi duy nhất cho từng ghi chú, quyết định và thay đổi, dùng để viết báo cáo cùng sản phẩm.
 
@@ -70,6 +70,822 @@ Sổ chung của nhóm, Dũng giữ. Sổ riêng của từng người ở `nhat
 - **Cách chạy trên Kaggle** ghi ở `ke_hoach/00_chung.md`, mục "Chạy trên Kaggle": YOLO trỏ `data=` vào `vn_signs_yolo/data.yaml` trong input; mạng phân loại trỏ `--manifest`, `--info` vào input và `--out` vào `/kaggle/working`. Trước đó chỉ kế hoạch của Sỹ Nguyên nhắc Kaggle (đường dẫn để trống `.../data.yaml`), chưa chỗ nào hướng dẫn chạy mạng phân loại trên Kaggle. Dataset đã tải lên: [`dngnguyntrng/vn-sign`](https://www.kaggle.com/datasets/dngnguyntrng/vn-sign), Private; đường dẫn trong notebook là `/kaggle/input/datasets/dngnguyntrng/vn-sign/` (đã kiểm bằng `find` trong notebook thật: thấy `crops_info.json`, `vn_signs_crops/manifest.csv`, `vn_signs_yolo/data.yaml`). Đường dẫn đoán ban đầu `/kaggle/input/vn-sign/` sai: Kaggle thêm tầng `datasets/<chủ>/`.
 - `du_lieu/classes.txt`: 52 dòng dạng `mã tên`, dòng thứ i là lớp id i, cho LabelImg của Anh Đức. `ket_qua/ket_qua.csv`: chỉ có dòng tiêu đề.
 - Sửa `.gitignore`: `data/` thành `/data/` vì mẫu cũ bỏ qua cả `src/data/`; thêm `*.pt`, `*.pth`, `*.ckpt`, `runs/`, `__pycache__/`.
+
+**2026-11-19** (đổi kế hoạch, nhánh `dung/ke-hoach-mot-minh`)
+- **Nhóm chỉ còn Dũng.** Sỹ Nguyên, Minh Quân, Anh Đức không làm nữa. Hạn nộp còn khoảng 2–3 tuần, trong khoảng 03/12 đến 10/12/2026.
+- Viết kế hoạch mới [`ke_hoach/dung_lam_mot_minh.md`](ke_hoach/dung_lam_mot_minh.md), thay cho phân công 4 người. Lịch 3 tuần: tuần 1 xây mạng A0–A4, tuần 2 huấn luyện và đánh giá, tuần 3 viết báo cáo và dự phòng.
+- **Giữ:** A0–A4, A5 rút gọn (optimizer, lịch lr), A7, Thí nghiệm 5, Thí nghiệm 3.
+- **Làm thêm:**
+  - B0, 1 seed, chỉ làm nếu đo 1 epoch trên Kaggle thấy kịp;
+  - phần khởi tạo và hàm kích hoạt của A5.
+- **Bỏ:** B1, B2a, chọn lr cho YOLO, Thí nghiệm 6, Thí nghiệm 1, 2, 4.
+- **Lý do cắt:**
+  - Cô chấm nặng phần tự xây mạng, mà YOLO tạo từ file `.yaml` có sẵn.
+  - YOLO tốn 551 giây mỗi epoch trên M2 (mục E, "Chạy thử 1 epoch"), trong khi A0 chỉ 1–2 giây.
+- **H2, H3** chuyển sang trả lời bằng lý thuyết. H3 có thêm một phép thử rẻ, đề xuất mới: đưa vùng nền không chứa biển qua mạng, đếm số vùng bị gán lớp với độ tin cậy cao.
+- **Quyết định của Dũng:** làm theo phạm vi rút gọn này, không hỏi lại cô.
+- File `ke_hoach/nguoi_2..4` và `nhat_ky/` giữ lại làm lịch sử, không xoá. Kế hoạch mới trỏ tới các file đó để lấy mô tả chi tiết của A3–A5, A7 và Thí nghiệm 5.
+- PR #1 và #3 (giai đoạn 0) đã gộp vào `main` ngày 2026-11-14.
+- **A0, 3 seed** (nhánh `dung/a0-a2`, bước 1.1 của kế hoạch mới):
+  - Cấu hình: Adam lr 1e-3, batch 128, 30 epoch, không tăng cường, MPS.
+  - `src.summary` ra 342.056 tham số. FC 2704→120 chiếm 324.600, tức 94,9%.
+  - Mỗi lần chạy mất 0,5 phút. Ba dòng đã ghi vào `ket_qua.csv`.
+
+  | Seed | Epoch tốt nhất | Val macro-F1 (35 lớp) | Val acc | Train acc ở epoch đó |
+  |---|---:|---:|---:|---:|
+  | 0 | 25 | 0,6400 | 0,8024 | 0,9986 |
+  | 1 | 30 | 0,5781 | 0,7699 | 0,9984 |
+  | 2 | 29 | 0,6079 | 0,7690 | 0,9988 |
+  | **TB ± ĐLC** | | **0,6087 ± 0,0310** | **0,7805 ± 0,0190** | |
+
+  - **Overfitting rõ:**
+    - Train acc khoảng 0,999, val acc khoảng 0,78.
+    - Val loss nhỏ nhất ở epoch 6–7 (1,22–1,68), rồi tăng tới 1,66–2,42 ở epoch 30.
+    - Dùng làm số liệu cho A3.
+  - **Phát hiện:** val loss tăng từ epoch 7, nhưng val macro-F1 vẫn tăng tới epoch 25–30.
+    - Cách hiểu: mạng tự tin quá mức trên các mẫu sai, nên loss tăng, trong khi số mẫu đúng vẫn tăng.
+    - Đây mới là cách hiểu, chưa kiểm.
+    - Hệ quả: chọn epoch theo val loss hay theo val macro-F1 sẽ cho mạng khác nhau. Kế hoạch chọn theo macro-F1.
+  - Độ lệch chuẩn giữa các seed là 0,031. Chênh lệch giữa các mạng nhỏ hơn mức này thì coi là chưa phân biệt được.
+  - Chưa tính tay bảng kích thước và tham số. Receptive field cũng chưa tính, Dũng tự làm.
+- **Bảng tham số tính tay A0, A1** ([`ket_qua/bang_tham_so.md`](ket_qua/bang_tham_so.md), Dũng nhờ Claude viết):
+  - Kích thước đầu ra, số tham số, receptive field từng lớp. Kích thước và số tham số khớp với `src.summary`.
+  - Receptive field cuối phần conv: A0 là 16, A1 là 36.
+  - So hai conv 3×3 với một conv 5×5 (32→32): cùng receptive field 5, số tham số 18.496 so với 25.632.
+  - A1b (GAP thay cho FC 256) tính tay ra 293.716 tham số, chưa kiểm bằng code.
+- **A1 (kiểu VGG), 3 seed:**
+  - Code `src/models/a1_vgg.py`, cùng cấu hình nền với A0.
+  - 2.397.780 tham số, khớp đáp số trong kế hoạch.
+  - 5 giây mỗi epoch, 2,5 phút mỗi lần chạy trên MPS.
+
+  | Seed | Epoch tốt nhất | Val macro-F1 (35 lớp) | Val acc | Train acc |
+  |---|---:|---:|---:|---:|
+  | 0 | 20 | 0,5975 | 0,7811 | 0,9963 |
+  | 1 | 26 | 0,5926 | 0,7774 | 0,9975 |
+  | 2 | 24 | 0,5496 | 0,7551 | 0,9984 |
+  | **TB ± ĐLC** | | **0,5799 ± 0,0263** | **0,7712 ± 0,0140** | |
+
+  - **A1 không tốt hơn A0:**
+    - Macro-F1 thấp hơn 0,029. Chênh lệch này nhỏ hơn độ lệch chuẩn giữa các seed (0,026–0,031), nên chưa phân biệt được hai mạng.
+    - A1 có gấp 7 lần tham số và chạy chậm gấp 5 lần.
+  - **Overfitting nặng hơn:**
+    - Khoảng cách train acc − val acc: A1 là 0,226, A0 là 0,218.
+    - Val loss nhỏ nhất của A1 ở epoch 2–4 với seed 1, 2 (epoch 20 với seed 0). Ở epoch 30 val loss là 2,13–2,93, của A0 là 1,66–2,42.
+    - Hình so sánh: `data/runs_a/hinh/a0_a1.png` (git ignore). Vẽ lại bằng `python -m src.so_sanh data/runs_a data/runs_a/hinh/a0_a1.png a0 a1`.
+  - **Cách hiểu (chưa kiểm):** 5621 ảnh train là ít so với 2,4 triệu tham số. Nếu không có điều chuẩn, mạng sâu hơn chỉ học thuộc train nhanh hơn.
+    - Đúng với điều giáo trình 4.7 nói về overfitting khi mô hình lớn mà dữ liệu ít.
+    - A2 (BatchNorm) và A3 (dropout, tăng cường dữ liệu) sẽ kiểm tra cách hiểu này.
+  - **Câu báo cáo:** "Mạng sâu hơn, nhiều tham số hơn có luôn tốt hơn không?" Ở đây là không, khi chưa có điều chuẩn.
+
+**2026-11-20** (nhánh `dung/a0-a2`)
+- **A2 (A1 + BatchNorm), 3 seed:**
+  - Code `src/models/a2_vgg_bn.py`: BN sau mỗi conv, trước ReLU; conv `bias=False`; FC giữ nguyên. Chỉ đổi một yếu tố so với A1.
+  - 2.398.228 tham số, hơn A1 448: bỏ 448 bias, thêm 896 γ và β. Có 902 buffer: 896 running mean và var, 6 bộ đếm.
+  - Tính tay ở `ket_qua/bang_tham_so.md` mục 4, khớp `src.summary`. Mục đó có cả phần BN lúc train và lúc suy diễn khác nhau thế nào.
+
+  | Seed | Epoch tốt nhất | Val macro-F1 (35 lớp) | Val acc | Train acc |
+  |---|---:|---:|---:|---:|
+  | 0 | 20 | 0,5932 | 0,7672 | 0,9988 |
+  | 1 | 24 | 0,5998 | 0,7662 | 0,9995 |
+  | 2 | 19 | 0,6202 | 0,7820 | 0,9980 |
+  | **TB ± ĐLC** | | **0,6044 ± 0,0141** | **0,7718 ± 0,0088** | |
+
+  - **So với A1** (0,5799 ± 0,0263):
+    - A2 cao hơn 0,0245. Mức này xấp xỉ độ lệch chuẩn của A1, nên chưa đủ để nói A2 tốt hơn hẳn.
+    - Độ lệch chuẩn giảm gần một nửa (0,0141 so với 0,0263): kết quả ổn định hơn giữa các seed.
+    - Ngang A0 (0,6087 ± 0,0310).
+  - **Hội tụ nhanh hơn ở các epoch đầu** (trung bình 3 seed):
+
+    | Epoch | 1 | 2 | 3 | 5 |
+    |---|---:|---:|---:|---:|
+    | Train loss A1 | 2,965 | 1,324 | 0,578 | 0,188 |
+    | Train loss A2 | 2,399 | 0,758 | 0,350 | 0,125 |
+    | Val F1 A1 | 0,184 | 0,372 | 0,420 | 0,477 |
+    | Val F1 A2 | 0,306 | 0,438 | 0,480 | 0,511 |
+
+    Epoch đầu tiên đạt val F1 ≥ 0,5: A2 là 5, 4, 5; A1 là 5, 12, 6. Khớp với điều giáo trình 4.4 nói về BN: chuẩn hóa đầu vào từng lớp giúp train nhanh và ổn định hơn.
+  - **Val loss thấp hơn rõ:** ở epoch 30, A2 là 1,31–1,91, A1 là 2,13–2,93. Mạng bớt tự tin quá mức trên mẫu sai.
+  - **Overfitting vẫn còn:**
+    - Train acc khoảng 0,999, khoảng cách train acc − val acc là 0,227, gần bằng A1.
+    - BN không phải cách chữa overfitting chính. Phần này để A3 (dropout, tăng cường dữ liệu).
+  - **Thời gian:** 11–15 giây mỗi epoch, A1 là 5 giây, mỗi lần chạy 5–7 phút. Chậm hơn khá nhiều so với số phép tính BN thêm vào. Có thể do BN trên MPS chậm hoặc máy đang bận, chưa kiểm.
+  - Hình `data/runs_a/hinh/a0_a1_a2.png` (git ignore).
+- **Nền cho A3:** theo kế hoạch, A3 xuất phát từ A2. A3-0 chính là 3 lần chạy A2 ở trên, không chạy lại.
+- **A3: chống overfitting (nhánh `dung/a3`, tách từ `dung/a0-a2`).** Dũng yêu cầu ghi lại cả quá trình làm.
+  - **Bốn bản,** mỗi bản chỉ đổi một yếu tố so với A3-0:
+
+    | Bản | Chạy bằng | Đổi gì so với A2 |
+    |---|---|---|
+    | A3-0 | (là A2) | |
+    | A3-d | `--model a3d` | Dropout p = 0,5 trước FC cuối |
+    | A3-a | `--model a2 --augment a3` | Tăng cường dữ liệu |
+    | A3-da | `--model a3d --augment a3` | Cả hai |
+  - **Code:**
+    - `src/models/a3_dropout.py`: mạng A3Dropout, dùng lại `vgg_bn_block` của A2. Dropout không có tham số, nên số tham số vẫn là 2.398.228 (đã kiểm bằng `src.summary`).
+    - `src/data/augment.py` thêm bản `"a3"`:
+      - `RandomAffine(degrees=10, translate=(0.1, 0.1), scale=(0.9, 1.1))` và `ColorJitter(brightness=0.3, contrast=0.3)`, đúng như kế hoạch A3.
+      - Không lật. Không đổi hue, vì màu mang nghĩa của biển.
+      - Góc lộ ra sau khi xoay hoặc dịch tô đen (mặc định của torchvision).
+  - **Sửa công cụ:**
+    - `src/train.py`: tên lần chạy mặc định thêm `_aug<tên>` khi có tăng cường. Nếu không thì A3-a trùng tên với A2, và `train.py` sẽ từ chối chạy. Tên các lần chạy cũ không đổi.
+    - `src/so_sanh.py`: nhận tiền tố tên lần chạy, để so được các bản có tăng cường.
+  - **Kiểm tra trước khi train:**
+    - Hình `data/runs_a/hinh/a3_tang_cuong.png` (git ignore): 8 ảnh train, mỗi ảnh 5 bản tăng cường.
+    - Không ảnh nào bị lật: mũi tên lớp 6 giữ hướng. Biển vẫn nằm trong khung. Giá trị vẫn trong 0..1.
+    - Tăng cường tốn 0,30 ms mỗi ảnh, tức khoảng 1,7 giây mỗi epoch.
+  - **Lưu ý khi đọc kết quả:**
+    - Cột `train_acc` trong `log.csv` đo trên ảnh **đã tăng cường** và với dropout **đang bật**. Vì vậy ở A3-d, A3-a, A3-da nó thấp hơn "độ chính xác thật" trên train.
+    - Để so khoảng cách train và val công bằng giữa 4 bản, chấm lại train bằng `python -m src.evaluate --run <...> --split train`. Lệnh này dùng `model.eval()`, không tăng cường.
+  - Chạy 9 lần train (3 bản × 3 seed) ngày 2026-11-20, chạy nền trên MPS, xong cả 9. 9 dòng `A3-d`, `A3-a`, `A3-da` trong `ket_qua.csv`, md5 nhãn `80a393b9...` như A0–A2.
+  - **Kết quả trên val** (35 lớp, chọn epoch theo val macro-F1, trung bình ± độ lệch chuẩn mẫu qua 3 seed):
+
+    | Bản | Val macro-F1 | Val acc | Epoch tốt nhất (3 seed) | Train acc sạch | Khoảng cách acc sạch | Khoảng cách acc theo log |
+    |---|---|---|---|---|---|---|
+    | A3-0 (A2) | 0,6044 ± 0,0141 | 0,7718 ± 0,0088 | 20, 24, 19 | 0,9997 | 0,228 | 0,227 |
+    | A3-d | 0,6513 ± 0,0075 | 0,7860 ± 0,0301 | 29, 26, 23 | 0,9986 | 0,213 | 0,195 |
+    | A3-a | **0,6825 ± 0,0360** | 0,7894 ± 0,0131 | 17, 27, 25 | 0,9945 | 0,205 | 0,186 |
+    | A3-da | 0,6429 ± 0,0385 | 0,7934 ± 0,0212 | 29, 29, 28 | 0,9779 | 0,185 | 0,095 |
+
+    - "Train acc sạch": chấm lại checkpoint tốt nhất trên train bằng `python -m src.evaluate --run <...> --split train` (eval, không tăng cường). Kết quả ở `<run>/danh_gia_train/`.
+    - "Khoảng cách": train acc trừ val acc, trung bình 3 seed.
+    - Số liệu từng seed: `python -m src.so_sanh data/runs_a data/runs_a/hinh/a3.png a2 a3d a2_adam_lr0.001_auga3 a3d_adam_lr0.001_auga3`. Hình `data/runs_a/hinh/a3.png` (git ignore) có val F1, train loss, val loss của 4 bản.
+  - **Val loss** (trung bình 3 seed):
+
+    | Bản | Val loss nhỏ nhất | Val loss ở epoch 30 | Train macro-F1 sạch |
+    |---|---|---|---|
+    | A3-0 (A2) | 1,206 | 1,571 | 0,9998 |
+    | A3-d | 1,014 | 1,509 | 0,9991 |
+    | A3-a | 1,091 | 1,432 | 0,9911 |
+    | A3-da | 0,835 | 1,229 | 0,9125 |
+
+  - **Đọc kết quả:**
+    - Cả ba bản đều hơn A3-0 trên val macro-F1. Dropout +0,047, tăng cường +0,078. Mức tăng lớn hơn độ lệch chuẩn của A3-0 (0,014).
+    - **Khoảng cách train và val giảm ít hơn số log cho thấy.** Theo log, A3-da giảm từ 0,227 xuống 0,095. Đo sạch thì chỉ từ 0,228 xuống 0,185. Phần chênh là do `train_acc` trong log đo lúc dropout đang bật và ảnh đã tăng cường. Đây là lý do phải chấm lại train ở chế độ eval.
+    - Cả 4 bản vẫn gần như thuộc lòng train (train acc sạch ≥ 0,978). Khoảng cách còn khoảng 0,19–0,23, tức overfitting giảm nhưng chưa hết.
+    - **A3-da chưa học xong ở 30 epoch.** Epoch tốt nhất là 28–29 ở cả 3 seed. Train loss ở epoch 30 còn 0,25–0,40, các bản khác 0,004–0,125. Train macro-F1 sạch chỉ 0,91. Val loss còn đang giảm (hình `a3.png`). Ghép hai cách chống overfitting làm mạng học chậm hơn. Với 30 epoch cố định, đây là thiếu khớp (underfitting), chứ chưa chứng minh được là ghép cả hai thì tệ hơn.
+    - A3-da có val acc cao nhất (0,793) nhưng macro-F1 thấp hơn A3-a. Train macro-F1 (0,91) thấp hơn hẳn train acc (0,98), nên các lớp ít ảnh là phần chưa học xong. Đây là suy luận từ hai con số trên, chưa kiểm bằng recall từng lớp.
+    - Val loss: cả 3 bản đều có val loss nhỏ nhất thấp hơn A3-0, và ở epoch 30 tăng lại ít hơn. A3-0 có val loss nhỏ nhất ở epoch 4–6 (2/3 seed), sau đó tăng trong khi val F1 vẫn lên. Đó là dấu hiệu mạng ngày càng tự tin sai trên ảnh val.
+    - Thời gian: 12,8–18,8 giây mỗi epoch, không khác rõ giữa các bản. Tăng cường tốn khoảng 1,7 giây mỗi epoch, nhỏ hơn dao động của MPS.
+  - **Chọn bản nền cho A4: A3-a (Dũng quyết định 2026-11-20).** A4 dùng tăng cường `a3`, không dropout.
+    - **Phân vân:**
+      - A3-a có trung bình cao nhất (0,6825). Nhưng nó chỉ hơn A3-d 0,031, nhỏ hơn độ lệch chuẩn của chính nó (0,036).
+      - Theo quy tắc chọn đã đặt trước (`ke_hoach/nguoi_3_minh_quan_A3-A7.md`, mục A5), hai bản này coi là hoà, và chọn bản có độ lệch chuẩn nhỏ hơn: A3-d (0,0075).
+      - Quy tắc đó viết cho A5. Kế hoạch A4 chỉ ghi "bản tốt nhất của A3".
+    - **Lý do chọn A3-a:**
+      1. **A3-a hơn đều ở từng seed, không chỉ ở trung bình.** A3-a: 0,6558 / 0,6683 / 0,7234. A3-d: 0,6504 / 0,6442 / 0,6592. Seed kém nhất của A3-a gần bằng seed tốt nhất của A3-d. Ghép từng cặp seed (9 cặp), A3-a thắng 8. Độ lệch chuẩn lớn chủ yếu do seed 2 cao vượt, không phải có seed tệ.
+      2. **Tăng cường gắn với dữ liệu, dùng y nguyên cho mọi mạng.** Dropout của A3-d gắn với FC 8192→256 của A2 (87,5% tham số). A4 thay thân mạng và có thể cả đầu phân loại, nên dropout ở đó không còn cùng vai trò.
+      3. **Không chọn A3-da:** chưa học xong ở 30 epoch (xem trên), mà A4 vẫn giữ 30 epoch.
+    - **Hạn chế phải ghi trong báo cáo:** kiểm định t Welch giữa A3-a và A3-d cho t ≈ 1,47, p ≈ 0,27 (3 seed mỗi bản). Chưa đủ bằng chứng thống kê rằng A3-a hơn A3-d. Chọn A3-a là theo hai lý do trên, không phải theo kiểm định.
+- **A4: kết nối tắt (vẫn trên nhánh `dung/a3`, chưa commit A3).** Kế hoạch: `ke_hoach/nguoi_3_minh_quan_A3-A7.md`, mục A4.
+  - **Câu cần trả lời:** mạng trơn sâu hơn có tệ hơn cả trên **train** không? Đó là suy biến (degradation), khác overfitting. Kết nối tắt có sửa được không?
+  - **Ba mạng** (`src/models/a4_resnet.py`), cùng khung:
+    - Stem conv 3×3 3→32. Bốn tầng, số kênh 32, 64, 128, 256. Tầng 2–4 giảm kích thước bằng conv stride 2, không dùng max pool (đúng kế hoạch). Kích thước 64 → 32 → 16 → 8.
+    - Đầu phân loại: global average pooling → FC 256→52. Không dùng FC 8192→256 như A2, để tham số nằm ở phần conv, là phần A4 muốn so.
+
+    | Bản | Tên trong code | Phần thân mỗi tầng | Số conv 3×3 | Tham số | Buffer |
+    |---|---|---|---:|---:|---:|
+    | A4-plain-nông | `a4pn` | 1 conv + BN + ReLU | 5 | 411.540 | 1.029 |
+    | A4-plain-sâu | `a4ps` | 2 conv + BN + ReLU | 9 | 1.195.860 | 1.993 |
+    | A4-res-sâu | `a4rs` | 1 basic block: 2 conv, cộng nhánh tắt | 9 | 1.239.764 | 2.892 |
+
+    - plain-nông và plain-sâu chỉ khác độ sâu. plain-sâu và res-sâu chỉ khác kết nối tắt.
+    - Nhánh tắt: giữ nguyên x ở tầng 1. Ở tầng 2–4 (đổi số kênh và stride) dùng conv 1×1 + BN, đúng kế hoạch (He 2016 gọi là phương án B). Nhánh này thêm 43.904 tham số, tức 3,7% so với plain-sâu. Đây là khác biệt thứ hai, nhỏ, phải ghi khi so.
+    - Số tham số đã kiểm bằng `python -m src.summary --model a4pn|a4ps|a4rs`.
+  - **Cấu hình huấn luyện:** như A3-a. Adam lr 1e-3, batch 128, 30 epoch, `--augment a3`, không dropout, khởi tạo mặc định của PyTorch.
+  - **Cách đo suy biến:** so train loss theo epoch của 3 bản. Cả 3 dùng cùng tăng cường và không có dropout, nên `train_loss` trong log so được với nhau. Cuối cùng chấm lại train ở chế độ eval (`--split train`).
+  - **Dự đoán ghi trước khi chạy:** ở độ sâu 9 conv có BN, có thể **chưa thấy suy biến**. Bài ResNet (He và cộng sự 2016, arXiv 1512.03385) thấy suy biến ở mạng trơn sâu hơn nhiều: Hình 1 so 20 với 56 lớp trên CIFAR-10, Bảng 2 so 18 với 34 lớp trên ImageNet. Nếu đúng như dự đoán thì đó cũng là một câu trả lời, nhưng sẽ cần hỏi Dũng có thêm bản sâu hơn không.
+  - Chạy thử 1 epoch `a4ps`: 25,4 giây mỗi epoch trên MPS, gấp khoảng 2 lần A2. Tính tay số phép nhân-cộng mỗi ảnh: plain-sâu khoảng 249 triệu, A2 khoảng 157 triệu (`ket_qua/bang_tham_so.md`, mục 4c).
+  - Chạy 9 lần train (3 bản × 3 seed), bắt đầu 2026-11-20, xong 2026-11-21, xen kẽ theo seed. 9 dòng `A4-plain-nong`, `A4-plain-sau`, `A4-res-sau` trong `ket_qua.csv`. Mỗi lần: plain-nông 5–7 phút, plain-sâu 9–10 phút, res-sâu 10–12 phút.
+  - **Kết quả trên val** (35 lớp, trung bình ± độ lệch chuẩn mẫu qua 3 seed). A3-a viết lại để so:
+
+    | Bản | Tham số | Val macro-F1 | Val acc | Val loss nhỏ nhất | Train acc sạch | Khoảng cách acc sạch |
+    |---|---:|---|---|---|---|---|
+    | A3-a (A2 + tăng cường) | 2.398.228 | 0,6825 ± 0,0360 | 0,7894 ± 0,0131 | 1,091 | 0,9945 | 0,205 |
+    | A4-plain-nông | 411.540 | 0,5175 ± 0,0182 | 0,6837 ± 0,0056 | 1,379 | 0,9539 | 0,270 |
+    | A4-plain-sâu | 1.195.860 | 0,6605 ± 0,0244 | 0,8377 ± 0,0146 | 0,610 | 0,9963 | 0,159 |
+    | A4-res-sâu | 1.239.764 | 0,6517 ± 0,0139 | 0,8135 ± 0,0112 | 0,798 | 0,9927 | 0,179 |
+
+    - Từng seed (val macro-F1): plain-nông 0,5024 / 0,5378 / 0,5122; plain-sâu 0,6653 / 0,6340 / 0,6821; res-sâu 0,6556 / 0,6362 / 0,6632.
+    - "Train acc sạch": chấm lại checkpoint tốt nhất bằng `python -m src.evaluate --split train`.
+    - Lệnh: `python -m src.so_sanh data/runs_a data/runs_a/hinh/a4.png a2_adam_lr0.001_auga3 a4pn_adam_lr0.001_auga3 a4ps_adam_lr0.001_auga3 a4rs_adam_lr0.001_auga3`. Hình `data/runs_a/hinh/a4.png` (git ignore).
+  - **Train loss trong log theo epoch** (trung bình 3 seed; cùng tăng cường, không dropout, nên so được với nhau):
+
+    | Bản | e1 | e2 | e3 | e5 | e10 | e20 | e30 |
+    |---|---|---|---|---|---|---|---|
+    | A3-a | 3,130 | 1,568 | 1,034 | 0,547 | 0,224 | 0,094 | 0,063 |
+    | A4-plain-nông | 2,511 | 1,740 | 1,425 | 1,072 | 0,635 | 0,305 | 0,174 |
+    | A4-plain-sâu | 2,399 | 1,525 | 1,157 | 0,727 | 0,278 | 0,053 | 0,029 |
+    | A4-res-sâu | 2,183 | 1,351 | 1,042 | 0,682 | 0,301 | 0,072 | 0,029 |
+
+  - **Trả lời câu hỏi A4:**
+    - **Không thấy suy biến ở độ sâu này. Dự đoán ghi trước khi chạy là đúng.** Mạng trơn sâu (9 conv) có train loss **thấp hơn** mạng trơn nông (5 conv) ở cả 30 epoch (trung bình 3 seed, đã kiểm từng epoch): 0,029 so với 0,174 ở e30. Train acc sạch 0,996 so với 0,954. Suy biến là mạng sâu hơn mà train tệ hơn, ở đây ngược lại.
+    - Vì không có suy biến nên kết nối tắt không có gì để sửa. Ở e30, train loss của res-sâu và plain-sâu bằng nhau (0,029).
+    - Kết nối tắt chỉ giúp **hội tụ nhanh hơn ở vài epoch đầu**: train loss e1–e3 của res-sâu là 2,18 / 1,35 / 1,04, so với 2,40 / 1,53 / 1,16 của plain-sâu. Từ e10 thì hai bản ngang nhau.
+    - Trên val, plain-sâu và res-sâu hoà: chênh 0,009, nhỏ hơn độ lệch chuẩn của cả hai.
+    - **Plain-nông thiếu khớp:** train acc sạch chỉ 0,954, train loss e30 còn 0,174, val F1 thấp nhất (0,52). Nhưng plain-nông khác plain-sâu ở cả độ sâu, số tham số (411 nghìn so với 1,2 triệu) và receptive field (19 so với 49, `bang_tham_so.md` mục 4c). Không tách được yếu tố nào gây ra.
+  - **So với A3-a:**
+    - Val macro-F1 của plain-sâu và res-sâu thấp hơn A3-a 0,02–0,03, nhỏ hơn độ lệch chuẩn của A3-a (0,036), nên coi là hoà.
+    - Nhưng hai bản A4 sâu có val acc cao hơn (0,84 và 0,81 so với 0,79), val loss nhỏ nhất thấp hơn hẳn (0,61 và 0,80 so với 1,09), khoảng cách train và val nhỏ hơn (0,16–0,18 so với 0,21), mà chỉ dùng một nửa số tham số.
+    - Val acc cao hơn mà macro-F1 không cao hơn: có thể các lớp nhiều ảnh được lợi, lớp ít ảnh thì không. Chưa kiểm bằng recall từng lớp.
+    - So A4 với A3-a không phải đổi một yếu tố: khác cả thân mạng (stride 2 thay max pool, thêm tầng 256 kênh) và đầu phân loại (global average pooling thay FC 8192→256). Chỉ dùng để chọn bản nền, không dùng để kết luận yếu tố nào tốt.
+  - **Hạn chế:** chỉ thử đến 9 conv, nên chưa trả lời được "mạng trơn rất sâu có suy biến không" trên dữ liệu này. Muốn thấy thì cần mạng sâu hơn nhiều (bài ResNet: 20 với 56 lớp). Chưa chạy, chờ Dũng quyết định.
+  - **Chọn bản nền cho A5: A4-res-sâu (`a4rs`, tăng cường `a3`), Dũng quyết định 2026-11-21.**
+    - Theo quy tắc chọn đặt trước (`ke_hoach/nguoi_3_minh_quan_A3-A7.md`, mục A5): trung bình cao nhất, nhưng nếu chênh lệch nhỏ hơn độ lệch chuẩn thì coi là hoà và chọn bản dao động ít hơn.
+    - A3-a, plain-sâu, res-sâu hoà nhau trên val macro-F1. Res-sâu có độ lệch chuẩn nhỏ nhất (0,0139, so với 0,0244 và 0,0360).
+    - Thêm vào đó, so với A3-a, res-sâu có val acc cao hơn (0,814 so với 0,789), val loss nhỏ nhất thấp hơn (0,80 so với 1,09) và chỉ dùng một nửa số tham số.
+    - Phương án khác đã cân nhắc: plain-sâu có trung bình F1, val acc, val loss nhỉnh hơn res-sâu một chút, nhưng dao động giữa các seed lớn hơn.
+
+**2026-11-21** (nhánh `dung/manifest-random`, tách từ `dung/a3`)
+- **Dựng `manifest_random.csv` cho Thí nghiệm 5 (bản R).** Kế hoạch: `ke_hoach/dung_lam_mot_minh.md` mục 1.4, cách làm ở `ke_hoach/nguoi_1_dung_du_lieu_va_A0-A2.md`, mục "Bản ảnh cắt chia ngẫu nhiên cho Thí nghiệm 5".
+  - **Script:** `src/data/make_manifest_random.py`. Chạy `python -m src.data.make_manifest_random`.
+    - Test là ảnh trong `archive/split_dataset/test_files.txt`.
+    - Train và val lấy từ `train_files.txt`: xáo ngẫu nhiên theo ảnh (seed 0), 15% làm val.
+    - Chỉ đọc `archive` và `manifest.csv`, không sửa.
+  - **Không cắt lại ảnh.** Dùng đúng các ảnh cắt của `data/vn_signs_crops/`, chỉ đổi cột `split`.
+    - Nhãn là bản đã sửa, cùng md5 `80a393b9...` với bản G. Bản R và bản G chỉ khác nhau ở cách chia tập.
+    - Vì cột `path` giữ nguyên, `manifest_random.csv` nằm cạnh `manifest.csv` trong `data/vn_signs_crops/` (git ignore).
+  - **Chuẩn hoá:** mean/std tính lại trên train của bản R, ghi ở `du_lieu/crops_info_random.json` (có trong git), theo quy tắc chuẩn hoá bằng mean/std của train. Train trên bản R thì thêm `--manifest data/vn_signs_crops/manifest_random.csv --info du_lieu/crops_info_random.json`.
+  - **Phát hiện:** split gốc của archive đã không chứa ảnh nào trong 25 ảnh nhãn rỗng. `train_files` (2552) + `test_files` (639) = 3191 ảnh, khớp đúng 3191 ảnh của dataset. Vì vậy bước "bỏ 25 ảnh nhãn rỗng" của kế hoạch không bỏ ảnh nào.
+  - **Kết quả:**
+
+    | Tập | Ảnh (R) | Ảnh cắt (R) | Số lớp (R) | Ảnh cắt (G, để so) |
+    |---|---:|---:|---:|---:|
+    | train | 2169 | 5690 | 52 | 5621 |
+    | val | 383 | 995 | 50 | 1078 |
+    | test | 639 | 1644 | 52 | 1630 |
+
+    - Val của R thiếu 2 lớp, là 44 và 47; test của R có đủ 52 lớp.
+    - 41 lớp có ở test của G đều có ở test của R. Khi so R với G trên test, tính macro-F1 trên 41 lớp chung này để cùng tập nhãn (như mô tả Thí nghiệm 5 ở mục E).
+  - **Kiểm tra rò rỉ** ("có ảnh train liền số" = ảnh số n có ảnh n − 1 hoặc n + 1 nằm trong train):
+
+    | | R | G |
+    |---|---|---|
+    | Ảnh test có ảnh train liền số | 569/639 (89,0%) | 23/579 (4,0%) |
+    | Ảnh val có ảnh train liền số | 336/383 (87,7%) | 46/474 (9,7%) |
+    | Ảnh cắt test có ảnh gốc liền số với một ảnh train | 1481/1644 (90,1%) | |
+    | Nhóm frame bị tách ra nhiều tập | 122/169 | 0 |
+
+    - Kế hoạch yêu cầu khớp con số 612/639 ở mục A1. Đo lại test với **toàn bộ** `train_files` cho đúng 612/639. Con số 569 thấp hơn vì 15% ảnh của `train_files` đã chuyển sang val.
+    - Bản G vẫn có 4% ảnh test liền số với train: đó là ảnh ở ranh giới giữa hai nhóm frame liền nhau.
+  - Đã đọc thử cả 3 tập qua `CropDataset`: 5690 / 995 / 1644 ảnh, tensor 3×64×64.
+  - Chưa chạy Thí nghiệm 5. Theo kế hoạch, việc này ở tuần 2, dùng cấu hình đã chốt.
+
+**2026-11-22** (nhánh `dung/b0-thoi-gian`, tách từ `dung/manifest-random`)
+- **Chuẩn bị đo thời gian B0 trên Kaggle.** Kế hoạch: `ke_hoach/dung_lam_mot_minh.md`, mục 1.5. Quy tắc quyết định đặt trước: 100 epoch dưới khoảng 10 giờ thì làm B0 ở tuần 2, không thì bỏ.
+  - **Script:** `src/yolo/do_thoi_gian_b0.py`, tự chứa, dán vào một ô notebook Kaggle. Script làm các việc sau:
+    - Kiểm phiên bản `ultralytics==8.4.191`, có GPU, và md5 nhãn khớp `80a393b9...`.
+    - Train 1 epoch với cấu hình của B0 thật.
+    - Đo riêng thời gian train và thời gian val + lưu checkpoint của epoch, bằng callback của Ultralytics.
+    - Ghi loại GPU, bộ nhớ đỉnh, ước tính giờ cho 100 epoch và quyết định theo quy tắc trên vào `/kaggle/working/b0_thoi_gian.json`.
+  - **Cấu hình:**
+    - `yolov8s.yaml`, `pretrained=False`, `imgsz=960`, `fliplr=0`.
+    - `optimizer=SGD lr0=0.01 momentum=0.937`, ghi cố định như kế hoạch.
+    - `batch=16`, là mặc định của Ultralytics. Vì `nbs=64`, gradient cộng dồn qua 4 batch mới cập nhật một lần.
+  - **Hai chỗ khác mặc định, có lý do:**
+    1. **`close_mosaic=0` trong lần đo.** Mặc định `close_mosaic=10` tắt mosaic ở 10 epoch cuối. Chạy 1 epoch thì mosaic bị tắt luôn, epoch đo được sẽ nhẹ hơn epoch thật (lưu ý 2 của "Chạy thử 1 epoch", mục E). B0 thật vẫn giữ `close_mosaic=10`.
+    2. **Không tải `yolo26n.pt` để kiểm tra AMP.**
+       - Đọc mã nguồn Ultralytics 8.4.191 (`utils/checks.py`, hàm `check_amp`): trên GPU CUDA, trước khi train nó tải `yolo26n.pt` (trọng số đã học trước) để so kết quả fp16 với fp32. Log ghi "not used for training". Trên M2 (MPS) không gặp vì hàm trả về False ngay.
+       - Để giữ đúng quy tắc không tải checkpoint (AGENTS.md mục 2), script thay `check_amp` bằng hàm trả về True. AMP vẫn bật và không tải file `.pt` nào.
+       - Khi không có mạng, Ultralytics cũng bỏ qua bước kiểm tra này và giữ `amp=True`.
+       - Rủi ro là bỏ mất bước phát hiện GPU lỗi fp16. Nếu loss ra NaN thì chạy lại với `AMP = False`.
+       - B0 thật cũng phải làm như vậy.
+  - **Chạy thử trên M2** (bản sửa tạm trong scratchpad: `device=mps`, `imgsz=320`, `fraction=0.01`):
+    - Chạy hết, callback đo được thời gian.
+    - Log xác nhận `optimizer: SGD(lr=0.01, momentum=0.937)`, `fliplr=0`, `close_mosaic=0`, `pretrained=False`.
+    - Không có file `.pt` nào được tải về; chỉ có `last.pt`, `best.pt` do chính lần chạy tạo ra.
+    - Số đo trên M2 không dùng được cho quyết định.
+  - **Sự cố khi chạy thử:** lần chạy thử với `fraction=0.01` đã ghi đè `data/vn_signs_yolo/labels/train.cache` bằng cache của 1% ảnh. File `.cache` không phải nhãn, md5 nhãn bỏ qua nó (đã kiểm: md5 vẫn `80a393b9...`). Ultralytics tự dựng lại cache khi danh sách ảnh khác. Dù vậy, đây là ghi vào thư mục dữ liệu dùng chung, phải tránh: lần sau chạy thử thì chép dữ liệu ra chỗ khác.
+  - **Đã đo trên Kaggle (2026-11-22).** Dũng chạy bằng tài khoản khác, chép output về.
+
+    | Thứ | Giá trị |
+    |---|---|
+    | GPU | Tesla T4 (notebook có 2 card, script dùng 1), 15,6 GB; 4 CPU |
+    | Phần mềm | Python 3.13.16, torch 2.11.0+cu130, Ultralytics 8.4.191 |
+    | md5 nhãn | `80a393b9...`, khớp |
+    | Mạng | YOLOv8s từ `yolov8s.yaml`, 11.155.724 tham số, 28,8 GFLOPs (`nc=80` đổi thành 52) |
+    | Train 1 epoch | 168,5 giây (134 lượt × khoảng 1,3 giây, batch 16) |
+    | Val + lưu checkpoint 1 epoch | 45,7 giây |
+    | **Mỗi epoch** | **214,2 giây** |
+    | Cả lần chạy (đọc dữ liệu, 1 epoch, chấm `best.pt` lần cuối) | 391,2 giây |
+    | Bộ nhớ GPU đỉnh | 8,16 GB, batch 16 vừa |
+    | **Ước tính 100 epoch** | **5,95 giờ** |
+
+  - **Quyết định theo quy tắc đặt trước: làm B0 ở tuần 2.** 5,95 giờ dưới mức 10 giờ, còn dư khoảng 6 giờ so với giới hạn 12 giờ của một phiên.
+  - **Kiểm tra quy tắc:** log ghi `optimizer: SGD(lr=0.01, momentum=0.937)`, `fliplr=0`, `pretrained=False`, `close_mosaic=0`. Không tải file `.pt` nào. Hai file được tải là phông chữ để vẽ hình (`Arial.Unicode.ttf`, `Arial.ttf`), không phải trọng số.
+  - **Vì sao 5,95 giờ có thể là ước tính hơi cao:**
+    - Val ở epoch đầu chậm (2,7 giây mỗi lượt, 15 lượt). Chấm lại `best.pt` cũng trên 474 ảnh đó chỉ mất 5,6 giây. Có thể do mạng chưa học nên ra rất nhiều box, bước NMS tốn thời gian. Đây là suy luận, chưa đo ở epoch sau.
+    - Ultralytics cảnh báo đọc ảnh chậm từ `/kaggle/input` (1,9 MB/s) và chỉ dùng 2 worker đọc ảnh (máy có 4 CPU). Chép dữ liệu sang `/kaggle/working` trước khi train có thể nhanh hơn. Chưa thử.
+  - **Không ghi vào `ket_qua.csv`:** đây là lần đo thời gian, không phải thí nghiệm. Giống quy ước của `train.py`: chạy thử thì không ghi.
+  - **Cho B0 thật ở tuần 2:**
+    - Giữ cấu hình trên với `epochs=100`, `close_mosaic=10` (mặc định), 1 seed.
+    - Vẫn phải thay `check_amp` để không tải `yolo26n.pt`.
+    - Lưu `best.pt` và `results.csv` ra khỏi `/kaggle/working` trước khi phiên kết thúc.
+    - Cần 1 phiên khoảng 6 giờ trong quota GPU 30 giờ mỗi tuần của Kaggle.
+- **Đổi dataset Kaggle `dngnguyntrng/vn-sign` sang công khai (Dũng quyết định 2026-11-22).**
+  - Bối cảnh: tài khoản `dngnguyntrng` chưa xác minh số điện thoại nên không bật được Internet và GPU. Dũng chạy bằng tài khoản khác, và đổi dataset sang công khai để tài khoản đó dùng được.
+  - Trái với quy tắc cũ "dataset trên Kaggle để riêng tư" (`ke_hoach/00_chung.md` quy tắc 9), vì ảnh có người và biển số xe. Tôi đã nêu cách khác: giữ riêng tư và thêm tài khoản mới làm collaborator.
+  - Lý do của Dũng: ảnh lấy từ một dataset vốn đã công khai, nên để công khai không sao.
+  - Dũng yêu cầu đổi luật. Đã sửa quy tắc 9 và đoạn "Chạy trên Kaggle" trong `ke_hoach/00_chung.md`, `README.md`, và `AGENTS.md` mục 2. Vẫn giữ: không đưa ảnh vào git, ảnh tự chụp không đăng công khai.
+- **A5 rút gọn: optimizer và lịch lr (nhánh `dung/a5`, tách từ `dung/b0-thoi-gian`).** Kế hoạch: `ke_hoach/dung_lam_mot_minh.md` mục 2.1, chi tiết và quy tắc chọn ở `ke_hoach/nguoi_3_minh_quan_A3-A7.md` mục A5. Cơ sở lý thuyết: mục E, "Thí nghiệm 7" (slide bài 5; giáo trình 4.5, 4.6).
+  - **Nền:** A4-res-sâu (`a4rs`), tăng cường `a3`, batch 128, 30 epoch. Đổi từng yếu tố một.
+  - **Bước 1, optimizer** (lịch lr giữ nguyên):
+
+    | Bản | Lệnh | Ghi chú |
+    |---|---|---|
+    | A5-opt-adam1e-3 | (là A4-res-sâu) | Không chạy lại |
+    | A5-opt-sgd | `--opt sgd --lr 0.01 --momentum 0.9` | |
+    | A5-opt-adam5e-4 | `--opt adam --lr 5e-4` | |
+    | A5-opt-adamw | `--opt adamw --lr 1e-3 --wd 0.01` | |
+
+    - **Chọn weight decay cho AdamW: 0,01.** Kế hoạch không ghi mức weight decay. Với `wd=0`, AdamW cho kết quả giống hệt Adam: AdamW chỉ khác Adam ở chỗ trừ weight decay tách khỏi gradient (Loshchilov & Hutter 2019, "Decoupled Weight Decay Regularization", arXiv 1711.05101). Lấy 0,01 là mặc định của `torch.optim.AdamW` (đã kiểm chữ ký hàm trong torch 2.14.1). Adam và SGD giữ `wd=0` như cấu hình nền. Vậy Adam và AdamW cùng lr 1e-3, chỉ khác ở weight decay tách rời 0,01.
+  - **Bước 2, lịch lr** (với optimizer thắng ở bước 1): `--sched` gồm `none` (đã có ở bước 1), `step` (×0,1 ở epoch 15 và 22), `cosine`, `linear`. Chạy sau khi có kết quả bước 1.
+  - **Quy tắc chọn** (đặt trước khi chạy, như A3 và A4): trung bình val macro-F1 cao nhất qua 3 seed. Nếu chênh lệch nhỏ hơn độ lệch chuẩn thì coi là hoà, chọn bản có độ lệch chuẩn nhỏ hơn.
+  - **Phần làm thêm (khởi tạo, hàm kích hoạt):** chưa làm. Chỉ làm nếu còn thời gian.
+  - **Sửa công cụ:**
+    - `src/train.py`: tên lần chạy mặc định thêm `_wd<wd>` khi wd khác 0 và `_<sched>` khi có lịch lr. Nếu không, các bản ở bước 2 sẽ trùng tên với A4-res-sâu. Tên các lần chạy cũ không đổi. Cột `ghi_chu` của `ket_qua.csv` ghi thêm wd.
+    - `src/so_sanh.py`: thêm ô thứ tư vẽ lr theo epoch (thang log), theo yêu cầu "đo thêm" của kế hoạch.
+  - Bắt đầu chạy bước 1 (9 lần) ngày 2026-11-22, chạy nền, xen kẽ theo seed.
+  - **Kết quả bước 1** (xong 2026-11-22; 9 dòng `A5-opt-*` trong `ket_qua.csv`; val macro-F1 trên 35 lớp):
+
+    | Bản | Seed 0 / 1 / 2 | Trung bình ± độ lệch chuẩn | Val acc | Train loss e10 / e30 |
+    |---|---|---|---|---|
+    | Adam 1e-3 (A4-res-sâu) | 0,6556 / 0,6362 / 0,6632 | 0,6517 ± 0,0139 | 0,814 | 0,301 / 0,029 |
+    | SGD 0,01, momentum 0,9 | 0,5524 / 0,5780 / 0,5720 | 0,5675 ± 0,0134 | 0,737 | 0,574 / 0,101 |
+    | Adam 5e-4 | 0,6323 / 0,6503 / 0,6641 | 0,6489 ± 0,0159 | 0,805 | 0,351 / 0,038 |
+    | AdamW 1e-3, wd 0,01 | 0,6992 / 0,6133 / 0,6579 | 0,6568 ± 0,0430 | 0,819 | 0,303 / 0,028 |
+
+    - Lệnh: `python -m src.so_sanh data/runs_a data/runs_a/hinh/a5_opt.png a4rs_adam_lr0.001_auga3 a4rs_sgd_lr0.01_auga3 a4rs_adam_lr0.0005_auga3 a4rs_adamw_lr0.001_wd0.01_auga3`. Hình `data/runs_a/hinh/a5_opt.png` (git ignore) có thêm ô lr.
+    - **Thời gian không dùng được cho 3 lần:** Adam 5e-4 seed 0 (116 phút), Adam 5e-4 seed 2, AdamW seed 0. Có lẽ máy ngủ giữa chừng. Các lần khác 19–25 giây mỗi epoch. Kết quả train không bị ảnh hưởng.
+  - **Áp quy tắc chọn: Adam lr 1e-3 thắng, tức giữ nguyên cấu hình nền.**
+    - AdamW có trung bình cao nhất (0,6568), nhưng chỉ hơn Adam 1e-3 0,005 và Adam 5e-4 0,008. Cả hai mức chênh nhỏ hơn độ lệch chuẩn, nên ba bản hoà nhau. Trong ba bản đó, Adam 1e-3 có độ lệch chuẩn nhỏ nhất (0,0139).
+    - SGD thua rõ: thấp hơn 0,084, gấp khoảng 6 lần độ lệch chuẩn.
+  - **Đọc kết quả:**
+    - **SGD lr 0,01 học chậm hơn hẳn**, chưa xong ở 30 epoch. Train loss ở e30 còn 0,101, các bản Adam khoảng 0,03. Epoch tốt nhất là 25, 29, 30.
+      - Slide bài 5 nói SGD + momentum có thể tốt hơn Adam nhưng phải chỉnh lr và có lịch giảm lr.
+      - Ở đây SGD chỉ thử một mức lr và lr không đổi. Vì vậy chỉ kết luận được "SGD lr 0,01, lr không đổi, 30 epoch thì kém Adam", chưa kết luận được SGD kém Adam nói chung.
+    - **Adam 5e-4 so với 1e-3:** train loss giảm chậm hơn (0,351 so với 0,301 ở e10; 0,038 so với 0,029 ở e30), đúng với "lr nhỏ thì giảm chậm" (giáo trình 4.5). Val thì hoà.
+    - **Không thấy lr 1e-3 làm val dao động mạnh hơn lr 5e-4.** Độ lệch chuẩn của val macro-F1 qua các epoch 21–30 (trung bình 3 seed) là 0,0388 so với 0,0349, chênh nhỏ.
+    - **AdamW gần như không khác Adam ở mức wd 0,01:**
+      - Train loss trung bình 3 seed giống Adam đến 3 chữ số ở e1, e3, e10, e20, e30. Mỗi bước, weight decay tách rời nhân trọng số với (1 − lr·wd) = 1 − 1e-5. Sau 30 epoch × 44 bước = 1320 bước, trọng số chỉ co lại khoảng 1,3%.
+      - Vậy mà val macro-F1 của từng seed lệch Adam tới +0,044 / −0,023 / −0,005.
+      - Nghĩa là một thay đổi rất nhỏ cũng làm F1 ở epoch tốt nhất dao động khoảng ±0,04. Cùng cỡ đó, val F1 dao động 0,035–0,039 giữa các epoch 21–30 của cùng một lần chạy. MPS lại không tất định (`ke_hoach/00_chung.md`, mục Môi trường).
+      - **Hệ quả cho báo cáo:** các mức chênh dưới khoảng 0,04 giữa các cấu hình (A3, A4, A5) phần lớn nằm trong mức nhiễu này. Lấy F1 lớn nhất qua 30 epoch cũng làm số đo nghiêng lên, vì là lấy giá trị lớn nhất của một đường dao động.
+  - **Bước 2 (lịch lr với Adam 1e-3):** chạy 9 lần (`step`, `cosine`, `linear` × 3 seed), bắt đầu 2026-11-22, xong 2026-11-23. 9 dòng `A5-sched-*` trong `ket_qua.csv`. Bản `none` là A4-res-sâu.
+
+    | Lịch lr | Seed 0 / 1 / 2 | Val macro-F1 | Val acc | Dao động val F1 ở e21–30 | Val F1 trung bình e26–30 |
+    |---|---|---|---|---|---|
+    | none (lr không đổi) | 0,6556 / 0,6362 / 0,6632 | **0,6517 ± 0,0139** | 0,814 | 0,0388 | 0,609 |
+    | step (×0,1 ở e16 và e23) | 0,6085 / 0,5933 / 0,6249 | 0,6089 ± 0,0158 | 0,778 | 0,0058 | 0,602 |
+    | cosine | 0,6526 / 0,6067 / 0,6354 | 0,6316 ± 0,0232 | 0,797 | 0,0138 | 0,625 |
+    | linear | 0,6689 / 0,6287 / 0,6357 | 0,6444 ± 0,0215 | 0,810 | 0,0196 | 0,629 |
+
+    - "Dao động": độ lệch chuẩn của val macro-F1 qua 10 epoch cuối trong một lần chạy, trung bình 3 seed. "Trung bình e26–30": trung bình val macro-F1 của 5 epoch cuối, trung bình 3 seed.
+    - Lệnh: `python -m src.so_sanh data/runs_a data/runs_a/hinh/a5_sched.png a4rs_adam_lr0.001_auga3 a4rs_adam_lr0.001_step_auga3 a4rs_adam_lr0.001_cosine_auga3 a4rs_adam_lr0.001_linear_auga3`. Hình `data/runs_a/hinh/a5_sched.png` (git ignore), ô thứ tư là lr theo epoch.
+    - Đã kiểm lr trong log: step là 1e-3 → 1e-4 từ e16 → 1e-5 từ e23. Cosine và linear đều qua 5e-4 ở e16, về 2,7e-6 và 3,3e-5 ở e30.
+    - Thời gian lại không dùng được cho 2 lần (cosine seed 0, linear seed 2), có lẽ máy ngủ. Các lần khác khoảng 10 giây mỗi epoch.
+  - **Áp quy tắc chọn: lr không đổi (`none`) thắng.**
+    - `none` có trung bình cao nhất. Linear kém 0,007, cosine kém 0,020, đều nhỏ hơn độ lệch chuẩn, nên hoà. Trong ba bản hoà, `none` có độ lệch chuẩn nhỏ nhất (0,0139).
+    - Step thua rõ: kém 0,043, gấp khoảng 3 lần độ lệch chuẩn.
+  - **Đọc kết quả, nối với lý thuyết (giáo trình 4.5):**
+    - **Giảm lr làm val ổn định hẳn.** Dao động của val F1 ở 10 epoch cuối giảm từ 0,039 (lr không đổi) xuống 0,020 (linear), 0,014 (cosine), 0,006 (step). Đúng với "lr lớn thì dao động". Hình `a5_sched.png`, ô val macro-F1: các đường xanh dương của `none` dao động mạnh nhất ở cuối.
+    - **Step giảm quá sớm.** Ở e15, khi lr bị chia 10, train loss vẫn còn 0,146. Lr mới (1e-4) làm train loss giảm ngay (0,146 → 0,088 ở e16), nhưng val F1 dừng ở khoảng 0,60. Từ e23, lr 1e-5 thì gần như không học nữa: train loss ở e30 là 0,048, cao hơn lr không đổi (0,029). Epoch tốt nhất là 18, 23, 19.
+    - **Hai cách đo cho thứ hạng khác nhau:**
+      - Theo quy tắc (F1 lớn nhất qua 30 epoch), `none` đứng đầu.
+      - Theo trung bình 5 epoch cuối, linear (0,629) và cosine (0,625) hơn `none` (0,609).
+      - Lý do: lấy giá trị lớn nhất của một đường dao động mạnh thì được lợi khi chọn, nhưng giá trị đó khó lặp lại. Đây là cùng hiện tượng đã ghi ở bước 1.
+      - Quy tắc đã đặt trước nên vẫn theo quy tắc. Không đổi cách đo sau khi đã thấy kết quả.
+    - **Hệ quả cho lúc chấm test:** cấu hình đã chọn lấy checkpoint ở đỉnh của một đường dao động, nên F1 trên test nhiều khả năng thấp hơn F1 tốt nhất trên val. Phải ghi điều này trong báo cáo khi so val với test.
+  - **Cấu hình chốt sau A5:** `a4rs`, tăng cường `a3`, Adam lr 1e-3, lr không đổi, wd 0, batch 128, 30 epoch. Trùng với A4-res-sâu: A5 không đổi được gì theo quy tắc chọn.
+  - **Hạn chế:**
+    - Lưới nhỏ, đổi từng yếu tố một, không dùng random search như slide khuyên.
+    - SGD chỉ thử một mức lr và không có lịch lr.
+    - Phần làm thêm (khởi tạo, hàm kích hoạt) chưa làm.
+
+**2026-11-23** (nhánh `dung/a7-tn5`, tách từ `dung/a5`)
+- **A7 ensemble và Thí nghiệm 5.** Kế hoạch: `ke_hoach/dung_lam_mot_minh.md` mục 2.2.
+- **A7: cách làm, ghi trước khi chạy.**
+  - Code: `src/ensemble.py`.
+    - Nạp `best.pt` của từng lần chạy, lấy trung bình xác suất softmax, rồi lấy lớp lớn nhất (giáo trình 4.9).
+    - In macro-F1, accuracy của từng mạng và của ensemble, tổng tham số, thời gian suy diễn (ms mỗi ảnh, batch 256, trung vị 3 lượt sau 1 lượt làm nóng).
+    - Các mạng phải cùng manifest, cùng kích thước ảnh, cùng mean/std; code dừng nếu khác.
+  - Kế hoạch ghi "3–5 mạng tốt nhất (khác seed hoặc khác kiến trúc)". Để không chọn thành viên theo val rồi lại chấm trên val, chốt trước hai bản:
+
+    | Bản | Thành viên | Ghi chú |
+    |---|---|---|
+    | A7-seed | 3 seed của cấu hình đã chốt (`a4rs`, Adam 1e-3, tăng cường `a3`) | Khác seed, cùng kiến trúc. Ra 1 số |
+    | A7-kientruc-s{0,1,2} | Với mỗi seed s: A3-a (`a2`), A4-plain-sâu (`a4ps`), A4-res-sâu (`a4rs`), đều tăng cường `a3`, cùng seed s | Khác kiến trúc. Ba kiến trúc có val macro-F1 trung bình cao nhất. Lặp với 3 seed để có trung bình ± độ lệch chuẩn |
+
+  - So mỗi ensemble với trung bình và mạng tốt nhất trong các thành viên của nó, về macro-F1, số tham số, thời gian.
+  - Lưu ý: mỗi thành viên đã được chọn epoch theo val, nên F1 trên val của cả thành viên lẫn ensemble đều hơi lạc quan. Kết luận cuối cùng chờ chấm test ở bước 2.4.
+- **Thí nghiệm 5: cách làm.**
+  - Train A2 (cấu hình nền: Adam 1e-3, không tăng cường, 30 epoch) trên `manifest_random.csv` (bản R), 3 seed. Tên lần chạy `a2_adam_lr0.001_tn5R_s{0,1,2}`, chuẩn hoá bằng `du_lieu/crops_info_random.json`.
+  - Bản G là 3 lần chạy A2 có sẵn, không chạy lại.
+  - Chạy 3 lần ngày 2026-11-23, mỗi lần 6–8 phút. 3 dòng `TN5-R` trong `ket_qua.csv`.
+- **Thí nghiệm 5: kết quả trên val** (test chưa chấm, chờ bước 2.4):
+
+  | | G (chia theo nhóm frame) | R (chia ngẫu nhiên từng ảnh) |
+  |---|---|---|
+  | Val macro-F1 trên các lớp có ở val (G 35, R 50) | 0,6044 ± 0,0141 | 0,9626 ± 0,0114 |
+  | **Val macro-F1 trên 35 lớp chung** | **0,6044 ± 0,0141** | **0,9503 ± 0,0162** |
+  | Val acc | 0,7718 ± 0,0088 | 0,9712 ± 0,0038 |
+  | Train acc − val acc (theo log; A2 không tăng cường, không dropout nên log đúng) | 0,227 | 0,025 |
+  | Val loss nhỏ nhất | 1,165–1,243 | 0,155–0,190 |
+  | Epoch tốt nhất | 20, 24, 19 | 15, 13, 13 |
+  | Ảnh val có ảnh train liền số | 9,7% | 87,7% |
+
+  - 35 lớp ở val của G đều có ở val của R, nên "lớp chung" chính là 35 lớp của G. Đã tính lại F1 từng lớp từ `best.pt`.
+  - Seed (35 lớp chung): G 0,5932 / 0,5997 / 0,6202; R 0,9336 / 0,9513 / 0,9661.
+  - Hình `data/runs_a/hinh/tn5_val.png` (git ignore). Lệnh: `python -m src.so_sanh data/runs_a data/runs_a/hinh/tn5_val.png a2_adam_lr0.001 a2_adam_lr0.001_tn5R`.
+  - **Đọc kết quả:**
+    - Cùng mạng, cùng cấu hình, cùng nhãn. Chỉ đổi cách chia mà val macro-F1 tăng từ 0,60 lên 0,95, tức +0,35.
+    - Phần tăng này không phải do mạng nhận biển tốt hơn: 87,7% ảnh val của R có frame liền kề nằm trong train (mục 2026-11-21), nên mạng chỉ cần nhớ cảnh đã thấy.
+    - **Ở bản R, overfitting không lộ ra.** Khoảng cách train và val chỉ 0,025, val loss thấp (0,16–0,19), nhìn đường cong thì tưởng mạng đã khái quát tốt. Cũng mạng đó, chia theo nhóm thì khoảng cách là 0,227. Đây là câu trả lời cho phần "có phải overfitting không" của H4: val bị rò rỉ thì không dùng để phát hiện overfitting được.
+    - Bản R hội tụ nhanh hơn: epoch tốt nhất 13–15, so với 19–24.
+  - **Chưa xong:** con số chính của Thí nghiệm 5 là F1 trên test của G và R, tính trên các lớp có ở cả hai test, chấm cùng lúc ở bước 2.4. Kết quả trên val chỉ là bằng chứng phụ.
+- **A7: kết quả trên val** (35 lớp; chạy sau khi Thí nghiệm 5 xong để máy rảnh khi đo thời gian; 4 dòng `A7-*` trong `ket_qua.csv`; tóm tắt ở `data/runs_a/ensemble/<tên>_val/tom_tat.json`):
+
+  | Ensemble | Thành viên: val macro-F1 | TB thành viên | Tốt nhất | **Ensemble** | Val acc ensemble | Tham số | ms mỗi ảnh |
+  |---|---|---|---|---|---|---:|---|
+  | A7-seed | a4rs s0/s1/s2: 0,6556 / 0,6362 / 0,6632 | 0,6517 | 0,6632 | **0,6734** | 0,835 | 3.719.292 | 3,35 (mạng đơn 1,11–1,13) |
+  | A7-kientruc-s0 | a2 0,6558 / a4ps 0,6653 / a4rs 0,6556 | 0,6589 | 0,6653 | **0,6768** | 0,838 | 4.833.852 | 2,91 |
+  | A7-kientruc-s1 | 0,6683 / 0,6340 / 0,6362 | 0,6462 | 0,6683 | **0,6809** | 0,842 | 4.833.852 | 2,67 |
+  | A7-kientruc-s2 | 0,7234 / 0,6821 / 0,6632 | 0,6896 | 0,7234 | **0,7284** | 0,859 | 4.833.852 | 2,41 |
+
+  - A7-kientruc qua 3 seed: **0,6954 ± 0,0287**, val acc 0,846. Mạng đơn tốt nhất theo cấu hình là A3-a, 0,6825 ± 0,0360, val acc 0,789.
+  - **Đọc kết quả:**
+    - **Ensemble luôn hơn từng thành viên của nó.** Ở cả 4 ensemble, ensemble hơn trung bình các thành viên 0,018–0,039 và hơn thành viên tốt nhất 0,005–0,013. Đây là so theo cặp (cùng seed, cùng tập val), nên chắc hơn so trung bình giữa các cấu hình.
+    - Trung bình A7-kientruc hơn A3-a 0,013, nhỏ hơn độ lệch chuẩn. Theo quy tắc chọn thì hoà. Nhưng val acc tăng rõ hơn: 0,846 so với 0,789.
+    - Ghép 3 kiến trúc khác nhau (0,6954) hơn ghép 3 seed của một kiến trúc (0,6734). Nhưng A7-seed chỉ có một con số, nên chưa đủ để kết luận cách nào tốt hơn.
+    - **Cái giá:** gấp 3 lần mạng đơn cả số tham số (3,7–4,8 triệu) lẫn thời gian suy diễn (2,4–3,4 ms mỗi ảnh so với 0,56–1,15 ms). Train cũng gấp 3 lần.
+    - **Số tham số không quyết định tốc độ.** A2 (2,4 triệu tham số) chạy 0,56–0,78 ms mỗi ảnh, nhanh hơn a4rs (1,24 triệu, 0,89–1,15 ms). A4 tốn nhiều phép nhân-cộng hơn (255 triệu so với 157 triệu mỗi ảnh, `bang_tham_so.md` mục 4c), vì conv chạy trên bản đồ đặc trưng lớn. Thời gian trên MPS dao động giữa các lần đo khoảng 30%.
+  - Lưu ý: mỗi thành viên đã được chọn epoch theo val, nên số trên val đều hơi lạc quan. Chấm test ở bước 2.4.
+- **Bước 2.4: danh sách chấm test, chốt trên val trước khi chấm (nhánh `dung/cham-test`).** Kế hoạch: `ke_hoach/dung_lam_mot_minh.md` mục 2.4. Đã kiểm: chưa có lần chạy nào chấm test (không có thư mục `danh_gia_test`, cột `test_chinh` trống).
+
+  | Bậc | Cấu hình chốt (lý do) | Chấm | Val macro-F1 (35 lớp) |
+  |---|---|---|---|
+  | A0 | `a0` (chỉ có một bản) | 3 seed | 0,6087 ± 0,0310 |
+  | A1 | `a1` (chỉ có một bản) | 3 seed | 0,5799 ± 0,0263 |
+  | A2 | `a2` (chỉ có một bản); cũng là G của Thí nghiệm 5 | 3 seed | 0,6044 ± 0,0141 |
+  | A3 | A3-a: `a2` + tăng cường `a3` (Dũng chọn 2026-11-20) | 3 seed | 0,6825 ± 0,0360 |
+  | A4 | A4-res-sâu: `a4rs` + `a3` (Dũng chọn 2026-11-21) | 3 seed | 0,6517 ± 0,0139 |
+  | A5 | Trùng A4-res-sâu (A5 giữ Adam 1e-3, lr không đổi) | không chấm lại, dùng số của A4 | |
+  | A7 | A7-kientruc-s0/s1/s2 và A7-seed (cả hai bản đã chốt trước) | 4 ensemble | 0,6954 ± 0,0287; 0,6734 |
+  | TN5-R | `a2` trên `manifest_random.csv`, chấm trên test của R | 3 seed | 0,9503 ± 0,0162 (35 lớp chung) |
+
+  - **Quy tắc khi chấm:**
+    - Chấm test đúng một lần cho mỗi mục trên. Không chọn hay đổi cấu hình nào dựa trên test.
+    - A7 chấm cả hai bản để báo cáo, không dùng test để chọn giữa chúng.
+    - Báo cáo macro-F1 trên 41 lớp có ở test của G, kèm recall từng lớp (`<run>/danh_gia_test/tung_lop.csv`).
+    - Thí nghiệm 5: test của R có 52 lớp. So R với G trên 41 lớp chung (41 lớp của test G đều có ở test R, mục 2026-11-21).
+  - **Lệnh:**
+    - Mạng đơn: `python -m src.evaluate --run <run> --split test --cham-test`.
+    - Ensemble: `python -m src.ensemble --name <tên> --runs ... --split test --cham-test`.
+  - **Trạng thái:** Dũng xác nhận danh sách, đã chấm test một lần ngày 2026-11-23. Cột `test_chinh` của 22 dòng tương ứng trong `ket_qua.csv` đã điền, `ghi_chu` ghi số lớp. Bản sao `ket_qua.csv` trước khi điền ở scratchpad. Kết quả từng lần ở `<run>/danh_gia_test/` và `data/runs_a/ensemble/<tên>_test/`.
+- **Kết quả test** (macro-F1 trên 41 lớp có ở test của G; trung bình ± độ lệch chuẩn qua 3 seed):
+
+  | Bậc | Test macro-F1 | Từng seed | Test acc | Val macro-F1 (35 lớp) | Val − test |
+  |---|---|---|---|---|---|
+  | A0 | 0,4341 ± 0,0094 | 0,4304 / 0,4270 / 0,4448 | 0,563 | 0,6087 | 0,175 |
+  | A1 | 0,4429 ± 0,0061 | 0,4399 / 0,4390 / 0,4499 | 0,577 | 0,5799 | 0,137 |
+  | A2 | 0,4667 ± 0,0408 | 0,4920 / 0,4885 / 0,4196 | 0,616 | 0,6044 | 0,138 |
+  | A3-a | 0,4972 ± 0,0505 | 0,4404 / 0,5372 / 0,5139 | 0,605 | 0,6825 | 0,185 |
+  | A4-res-sâu (= A5) | 0,4969 ± 0,0306 | 0,4625 / 0,5211 / 0,5072 | 0,621 | 0,6517 | 0,155 |
+  | A7-seed (ensemble 3 seed a4rs) | 0,5190 | | 0,634 | 0,6734 | 0,154 |
+  | **A7-kientruc** (ensemble a2 + a4ps + a4rs) | **0,5439 ± 0,0437** | 0,4935 / 0,5716 / 0,5666 | 0,667 | 0,6954 | 0,152 |
+
+  - **Thứ tự trên test gần như theo đúng thứ tự xây mạng:** A0 < A1 < A2 < A3-a ≈ A4 < A7. Mỗi bậc liền kề chỉ hơn nhau dưới hoặc gần một độ lệch chuẩn, nhưng từ A0 đến A7-kientruc tăng 0,11.
+  - Trên val, A1 kém A0. Trên test, A1 nhỉnh hơn A0 0,009, cỡ một độ lệch chuẩn. Coi là hoà ở cả hai tập.
+  - A3-a và A4-res-sâu hoà trên test (0,497), như trên val.
+  - **Ensemble trên test:**
+    - A7-kientruc hơn trung bình các thành viên ở cả 3 seed: 0,4935 so với 0,4773; 0,5716 so với 0,5398; 0,5666 so với 0,5327.
+    - Nhưng **không phải lúc nào cũng hơn thành viên tốt nhất**: chỉ hơn ở seed 1. Ở seed 0 và 2, a4ps một mình cao hơn (0,5291 và 0,5770). A7-seed (0,519) cũng thấp hơn thành viên tốt nhất (0,5211) một chút.
+    - Vậy câu "ensemble luôn hơn từng thành viên" ở val không giữ nguyên trên test. Câu đúng là: ensemble hơn trung bình các thành viên.
+    - a4ps xuất hiện trên test chỉ vì là thành viên của A7. Không dùng số này để đổi lựa chọn (quy tắc chấm test một lần).
+  - **Val cao hơn test 0,14–0,19 ở mọi mạng chia theo G.** Có hai lý do, đã đo được:
+    1. **6 lớp có ở test mà không có ở val** (lớp 11, 20, 33, 38, 43, 50; 182 ảnh). Khi chọn epoch không ai thấy các lớp này. F1 trên 6 lớp đó khoảng 0,37–0,39, trên 35 lớp còn lại khoảng 0,48–0,52 (A2, A3-a, A4-res-sâu). Lớp 11, 20, 43 có F1 bằng 0 ở cả 3 seed của A4-res-sâu.
+    2. **Ngay cả trên 35 lớp có ở val, test vẫn thấp hơn val khoảng 0,13** (ví dụ A4-res-sâu: 0,516 so với 0,652). Test là những nhóm frame khác val. Thêm nữa, F1 trên val được chọn ở epoch tốt nhất của một đường dao động, nên lạc quan (đã dự đoán ở A5).
+  - **Test loss:** A0, A1 có test loss 4,1–5,5, A4-res-sâu 1,7–2,5. A0 và A1 sai mà rất tự tin.
+- **Thí nghiệm 5 trên test:**
+
+  | | G (A2, chia theo nhóm) | R (A2, chia ngẫu nhiên) |
+  |---|---|---|
+  | **Test macro-F1 trên 41 lớp chung** | **0,4667 ± 0,0408** | **0,9628 ± 0,0056** |
+  | Test macro-F1 trên mọi lớp có ở test | 0,4667 (41 lớp) | 0,9599 ± 0,0102 (52 lớp) |
+  | Test acc | 0,616 | 0,976 |
+  | Val − test (35 lớp chung ở val, 41 ở test) | 0,138 | −0,013 |
+
+  - **Chia ngẫu nhiên thổi phồng điểm test thêm khoảng 0,50 macro-F1** (0,963 so với 0,467), với cùng mạng, cùng cách train, cùng nhãn. Đây là câu trả lời có số liệu cho H4 và cho câu "vì sao phải chia theo nhóm frame".
+  - Ở R, test cao ngang val, vì cả val lẫn test đều có frame liền kề trong train (87,7% và 89,0%). Ở G, test thấp hơn val 0,14.
+  - Con số 0,96 của R là điểm mà ai dùng split gốc của `archive` sẽ báo cáo. Nó đo khả năng nhớ cảnh, không đo khả năng nhận biển ở cảnh mới.
+- **Bước 2.5: Thí nghiệm 3 (phân tích lỗi trên test), phép thử ngoài phân phối, H2, H3 (nhánh `dung/cm-h2-h3`).** Kế hoạch: `ke_hoach/dung_lam_mot_minh.md` mục 2.5.
+  - Không chọn hay đổi gì: chỉ đọc lại dự đoán của 3 `best.pt` A4-res-sâu đã chấm test ở bước 2.4.
+- **Thí nghiệm 3: kết quả.**
+  - Code: `src/phan_tich_test.py`. Cộng confusion matrix của 3 seed. Lệnh: `python -m src.phan_tich_test --runs data/runs_a/a4rs_adam_lr0.001_auga3_s{0,1,2}`. Hình `data/runs_a/hinh/cm_a4rs_test_3seed.png` (git ignore).
+  - **Các cặp nhầm nhiều nhất** (trung bình mỗi seed; % là phần ảnh của lớp thật):
+
+    | Lớp thật → dự đoán | Số ảnh mỗi seed | % |
+    |---|---|---|
+    | 13 W.245a Đi chậm → 48 W.210 Đường sắt có rào chắn | 71,7 | 77% của 93 |
+    | 18 P.107 Cấm ô tô khách và tải → 34 B.8a Cấm sơ-mi rơ-moóc | 43,7 | 53% của 83 |
+    | 6 W.201a Ngoặt trái → 10 P.130 Cấm dừng và đỗ | 28,7 | 29% của 100 |
+    | 30 S.505a Xe tải → 24 P.129 Kiểm tra | 25,7 | 49% của 52 |
+    | 32 P.123b Cấm rẽ phải → 18 P.107 | 21,0 | 40% của 52 |
+    | 43 W.239b → 13 W.245a Đi chậm | 19,3 | 88% của 22 |
+    | 41 Tốc độ 40 → 39 Tốc độ 60 | 16,3 | 19% của 87 |
+    | 26 W.246a → 5 W.207 | 16,0 | 89% của 18 |
+
+  - **Nhóm dễ nhầm của mục C6:**
+
+    | Nhóm | Lớp có ở test (recall) | Acc cả nhóm | Lỗi rơi vào lớp cùng nhóm |
+    |---|---|---|---|
+    | Cấm rẽ, cấm quay đầu | 7 (0,76), 17 (0,73), 19 (0,03), 32 (0,13), 35 (1,00), 36 (1,00), 49 (1,00) | 0,53 | 55% |
+    | Cấm xe | 14 (0,67), 18 (0,27), 20 (0,00), 23 (0,76), 34 (1,00) | 0,41 | 51% |
+    | Giới hạn tốc độ | 38 (0,93), 39 (0,87), 40 (0,95), 41 (0,37) | 0,73 | 71% |
+    | Biển phụ S.505a | 25 (0,78), 30 (0,22) | 0,25 | 26% |
+    | Trái/phải 6/50 | 6 (0,04), 50 (0,56) | 0,18 | 7% |
+    | Trái/phải 1/37 | 1 (0,00, 2 ảnh), 37 (1,00, 5 ảnh) | quá ít ảnh | |
+
+    - Nhóm cấm rẽ, cấm xe, tốc độ: một nửa đến ba phần tư số lỗi là nhầm sang lớp khác **cùng nhóm**, đúng như dự đoán ở C6: cùng khung tròn đỏ, chỉ khác biểu tượng hoặc chữ số bên trong.
+    - **Cặp trái/phải 6/50 không bị nhầm sang nhau nhiều như dự đoán.** Lớp 6 sai 96%, nhưng chỉ khoảng 8 trên 100 ảnh mỗi seed bị gán sang lớp 50; phần lớn rơi vào lớp 10 và 48. Lớp 50 không lần nào bị gán sang lớp 6.
+  - **Cỡ ảnh cắt không giải thích được lỗi** (độ chính xác theo cạnh dài của box trên ảnh gốc 960×540):
+
+    | Cạnh dài | ≤ 12 px | 13–16 | 17–24 | 25–32 | 33–48 | > 48 |
+    |---|---|---|---|---|---|---|
+    | Ảnh cắt test | 71 | 114 | 285 | 236 | 347 | 577 |
+    | Acc | 0,700 | 0,541 | 0,664 | 0,518 | 0,645 | 0,633 |
+
+    Không có xu hướng box lớn thì đúng hơn. Giả thuyết "sai vì ảnh cắt quá nhỏ" (C6, D2) **không được dữ liệu ủng hộ** ở mạng này.
+  - **Lỗi bám theo cảnh quay, không theo cỡ ảnh.** Đếm số nhóm frame (cột `group` của manifest) của các lớp nhầm nhiều:
+
+    | Lớp | Ảnh cắt train (số nhóm) | Ảnh cắt test (số nhóm) | Recall test |
+    |---|---|---|---|
+    | 13 Đi chậm | 227 (10) | 93 (2) | thấp, 77% sang 48 |
+    | 18 P.107 | 121 (3) | 83 (1) | 0,27 |
+    | 6 Ngoặt trái | 41 (4) | 100 (1) | 0,04 |
+    | 30 S.505a Xe tải | 68 (1) | 52 (2) | 0,22 |
+    | 43 W.239b | 5 (1) | 22 (1) | gần 0, 88% sang 13 |
+    | 19 P.124d | 6 (1) | 13 (1) | 0,03 |
+    | 20 P.103a | 30 (1) | 22 (1) | 0,00 |
+
+    - Nhiều lớp ở test chỉ đến từ **1 nhóm frame, tức 1 cảnh**, nên cả trăm ảnh cắt của lớp đó đúng hoặc sai cùng nhau. Lớp đó ở train cũng chỉ có 1–4 cảnh. Số mẫu thật sự của một lớp gần với số cảnh hơn là số ảnh cắt.
+    - **Xem bằng mắt 10 ảnh cắt mỗi loại** (ảnh ghép tạm, không lưu vào repo):
+      - Lớp 13 ở test chủ yếu có nền trời sáng. Lớp 13 ở train phần lớn có nền cây, tối. Lớp 48 ở train thì luôn có nền trời với dây điện.
+      - Giả thuyết: mạng dùng cả màu nền quanh biển để phân lớp (học lối tắt), nên "Đi chậm" trên nền trời bị gán thành "Đường sắt". Đây là giả thuyết từ 10 ảnh mẫu, chưa kiểm bằng thí nghiệm.
+      - Lớp 6 ở test phần lớn mờ, tối, gần như không thấy mũi tên. 75/100 ảnh test của lớp 6 có cả biển lớp 10 trong cùng khung hình, nhưng trong ảnh cắt không thấy biển lớp 10. Nguyên nhân nhầm 6 → 10 chưa rõ.
+- **Phép thử ngoài phân phối (H3): vùng nền không có biển.** Đây là đề xuất mới của kế hoạch 2.5, ghi khi làm.
+  - Code: `src/ood_nen.py`.
+    - Cắt ngẫu nhiên 500 vùng vuông (seed 0) từ ảnh test của `data/vn_signs_yolo`, cạnh lấy theo phân bố cạnh của ảnh cắt test thật (trung vị 48 px). Vùng nằm trọn trong ảnh và không chạm box nào; cần 528 lần thử.
+    - Đổi về 64×64 và chuẩn hoá giống hệt ảnh cắt thật.
+    - Đo xác suất softmax lớn nhất (MSP). Lệnh: `python -m src.ood_nen --runs data/runs_a/a4rs_adam_lr0.001_auga3_s{0,1,2}`.
+  - Đã xem bằng mắt 60 vùng đầu: đường, trời, cây, nhà, người đi xe. Không thấy biển chưa gán nhãn. Ảnh ghép chỉ để ở scratchpad, không lưu vào repo.
+
+    | | Seed 0 | Seed 1 | Seed 2 |
+    |---|---|---|---|
+    | Nền: MSP trung vị | 0,777 | 0,672 | 0,679 |
+    | Nền: MSP > 0,5 | 79,4% | 69,2% | 73,4% |
+    | **Nền: MSP > 0,9** | **32,2%** | **25,8%** | **23,2%** |
+    | Biển thật (1630 ảnh cắt test): MSP > 0,9 | 66,9% | 64,9% | 60,1% |
+    | AUROC của MSP (biển thật so với nền) | 0,729 | 0,760 | 0,742 |
+    | Nền hay bị gán vào | R.302a (151), I.434a (102), P.102 (40) | R.302a (100), P.130 (62), S.505a (58) | R.302a (133), I.434a (110), P.102 (46) |
+
+  - **Đọc kết quả:**
+    - Mạng không có lớp "không phải biển", nên gán mọi vùng nền vào một trong 52 lớp. Khoảng 1/4 đến 1/3 vùng nền được gán với xác suất trên 0,9.
+    - Ngưỡng MSP không đủ để lọc. AUROC chỉ khoảng 0,74 (0,5 là đoán bừa). Đặt ngưỡng 0,9 thì vẫn giữ 23–32% vùng nền, đồng thời bỏ mất 33–40% biển thật.
+    - Nền hay bị gán vào lớp R.302a (biển xanh tròn) và I.434a (biển xanh vuông): có lẽ vì trời xanh, mảng xanh.
+- **H2, H3:** đã thêm phần trả lời có số liệu vào mục H (H2, H3, "Cập nhật 2026-11-23").
+- **Bước 2.3: chuẩn bị B0 thật (nhánh `dung/b0`, tách từ `dung/cm-h2-h3`).**
+  - Script: `src/yolo/b0_train.py`. Chạy trên Kaggle bằng Save & Run All.
+  - **Cấu hình:** như lần đo thời gian, chỉ khác `epochs=100` và `close_mosaic=10` (mặc định).
+    - `yolov8s.yaml`, `pretrained=False`, `imgsz=960`, `fliplr=0`.
+    - `optimizer=SGD lr0=0.01 momentum=0.937`, `batch=16`, `seed=0`, 1 seed.
+    - Vẫn thay `check_amp` để không tải `yolo26n.pt`.
+  - **Thêm so với lần đo thời gian:**
+    - Chép dữ liệu từ `/kaggle/input` sang `/tmp` trước khi train, vì lần đo bị cảnh báo đọc ảnh chậm. Kiểm md5 nhãn ở bản gốc và bản chép; khác thì dừng.
+    - Sau khi train: chấm lại `best.pt` trên val, rồi **chấm test một lần** (`split=test`), đúng mục 2.3 của kế hoạch.
+    - Ghi `/kaggle/working/b0_ket_qua.json`: mAP50, mAP50-95, P, R trên val (35 lớp) và test (41 lớp), AP từng lớp trên test, epoch tốt nhất, số giờ train, GPU, md5.
+    - AP từng lớp lấy theo `ap_class_index`, không dùng `maps`: đọc mã nguồn 8.4.191 (`utils/metrics.py`), `maps` điền mAP trung bình cho các lớp không có ở tập chấm.
+    - Có cách chạy tiếp nếu phiên bị ngắt: `B0_RESUME=1` thì tiếp tục từ `last.pt` của chính lần chạy này. **Chưa thử đường này.**
+  - **Chạy thử trên M2** (`B0_EPOCHS=1 B0_IMGSZ=320 B0_FRACTION=0.02 B0_DEVICE=mps`):
+    - Chạy hết cả train, chấm val, chấm test và ghi JSON. Val có 35 lớp, test 41 lớp, 11.155.724 tham số.
+    - Lần này dữ liệu được chép vào scratchpad trước. Đã kiểm: các file `.cache` trong `data/vn_signs_yolo/labels/` không đổi giờ sửa, tức không ghi gì vào dữ liệu dùng chung (rút kinh nghiệm sự cố 2026-11-22).
+  - **Chưa chạy trên Kaggle.**
+
+**2026-11-24** (nhánh `dung/b0`)
+- **B0: kết quả.** Dũng chạy trên Kaggle ngày 2026-11-23 bằng Save & Run All. Phải chờ GPU T4 x2 khoảng hơn 1 giờ: quota còn 29 giờ, chỉ có một phiên, nên là do Kaggle hết GPU.
+  - **Kiểm tra trước khi đọc kết quả:**
+    - `b0_train.py` trong output giống hệt bản trong repo (đã so bằng `diff`).
+    - `args.yaml` ghi: `model: yolov8s.yaml`, `pretrained: false`, `optimizer: SGD`, `lr0: 0.01`, `momentum: 0.937`, `fliplr: 0`, `flipud: 0.0`, `epochs: 100`, `batch: 16`, `imgsz: 960`, `close_mosaic: 10`, `seed: 0`, `amp: true`, dữ liệu ở `/tmp/vn_signs_yolo`.
+    - md5 nhãn `80a393b9...` khớp. 11.155.724 tham số.
+  - **Lưu:** output Kaggle tải về `/Users/tdu/Downloads/results/`, gồm `best.pt`, `last.pt` (không đưa vào git). Chép vào repo hai file số liệu nhỏ: `ket_qua/b0_ket_qua.json` (tóm tắt, AP từng lớp trên test) và `ket_qua/b0_results.csv` (log theo epoch của Ultralytics). Một dòng `B0` trong `ket_qua.csv`.
+
+    | | mAP50 | mAP50-95 | Precision | Recall |
+    |---|---|---|---|---|
+    | Val (35 lớp), `best.pt` epoch 74 | 0,6455 | 0,4772 | 0,645 | 0,600 |
+    | **Test (41 lớp), chấm một lần** | **0,5027** | **0,3813** | 0,768 | 0,399 |
+
+  - **Thời gian: 1,69 giờ cho 100 epoch, tức 60,7 giây mỗi epoch.** Ước tính cũ là 5,95 giờ (214 giây mỗi epoch).
+    - Lần đo đọc ảnh thẳng từ `/kaggle/input`, Ultralytics cảnh báo đọc chậm (1,9 MB/s). Lần này chép dữ liệu sang `/tmp` trước.
+    - Các epoch đều nhau: TB epoch 1–10 là 61,4 giây, epoch 91–100 là 60,6 giây. Vậy chênh lệch không đến từ chi phí epoch đầu, mà gần như chắc chắn từ chỗ đọc ảnh. Đây là suy luận: chưa đo hai cách đọc ảnh trên cùng một máy.
+    - Quyết định "làm B0" vẫn đúng; chỉ có ước tính thời gian là sai.
+  - **Đường cong** (`ket_qua/b0_results.csv`):
+    - Val mAP50-95 lên nhanh đến epoch 10 (0,378), rồi gần như đi ngang từ khoảng epoch 30: 0,44–0,46 ở các epoch 30, 40, 50, 60, 80, 90, 100.
+    - Epoch 74 cao vọt lên 0,4754, trong khi các epoch quanh đó khoảng 0,44–0,45. `best.pt` vì vậy là đỉnh của một đường dao động, cùng hiện tượng đã thấy ở A5.
+    - Train loss giảm đều đến epoch 100: box 0,58, cls 0,31.
+    - Val box loss đi ngang khoảng 0,93 từ epoch 40. Val cls loss đi ngang khoảng 1,15–1,19 từ epoch 50.
+    - Vậy từ khoảng epoch 50, mạng chỉ tốt hơn trên train: đó là overfitting nhẹ. Train thêm epoch nhiều khả năng không tăng val.
+  - **Val so với test:** mAP50-95 giảm 0,096 (0,477 → 0,381). Recall test chỉ 0,399, precision 0,768: mạng bỏ sót nhiều biển, còn những biển nó báo thì phần lớn đúng.
+  - **AP từng lớp trên test:**
+    - 4 lớp AP50 = 0: 11 (chỗ quay xe), 20 (cấm ô tô), 26, 31.
+    - Lớp thấp khác: 9, 32 (cấm rẽ phải, 0,008), 50, 19.
+    - Cao nhất (AP50-95 0,76–0,85): 37, 23, 40, 33, 35.
+  - **B0 và mạng phân loại khó ở cùng những lớp:**
+    - Tương quan Pearson giữa AP50-95 từng lớp của B0 và recall từng lớp của A4-res-sâu (trung bình 3 seed) trên 41 lớp là **0,78**.
+    - Các lớp 19, 20, 32, 43, 11 kém ở cả hai.
+    - Hai mạng khác hẳn nhau (phát hiện trên cả ảnh và phân loại ảnh cắt) mà kém ở cùng lớp. Điều này ủng hộ kết luận của Thí nghiệm 3: cái khó nằm ở dữ liệu (lớp chỉ có 1–4 cảnh ở train, cảnh test khác cảnh train), không nằm ở kiến trúc mạng.
+    - Lưu ý: hai thước đo khác nhau (AP và recall), nên chỉ so được thứ hạng và xu hướng, không so được giá trị.
+  - **Hạn chế:** 1 seed. Không tìm lr. Chọn `best.pt` theo mAP50-95 val, tức đỉnh của một đường dao động.
+- **Đổi kế hoạch: B0 chạy thêm seed 1 và 2 (Dũng đồng ý 2026-11-24).**
+  - Kế hoạch cũ chỉ cho B0 1 seed vì ước tính mỗi lần mất 6 giờ (`ke_hoach/dung_lam_mot_minh.md` mục 1.5). Thực tế mỗi seed mất 1,69 giờ, nên 2 seed nữa tốn khoảng 3,5 giờ GPU trong quota 29 giờ còn lại.
+  - Có đủ 3 seed thì B0 theo đúng quy tắc chung (3 seed, báo cáo trung bình ± độ lệch chuẩn), như mọi thí nghiệm khác.
+  - Cấu hình giữ nguyên, chỉ đổi `seed`. Chấm test từng seed không phải là chấm test để chọn cấu hình: chỉ báo cáo trung bình.
+  - **Code:** `src/yolo/b0_train.py` có biến `SEED` (hoặc biến môi trường `B0_SEED`).
+    - Tên kết quả theo seed: `runs_b/b0_s<seed>/` và `b0_ket_qua_s<seed>.json`. Lần seed 0 đã chạy dùng tên cũ `b0_ket_qua.json`.
+    - Có thêm `RESUME` để sửa trực tiếp trong notebook khi cần chạy tiếp.
+    - Cách chạy mới: dán toàn bộ file vào một ô notebook, không cần `wget`.
+    - Mọi phần khác của code không đổi. Đã kiểm cú pháp (`py_compile`); chưa chạy thử lại vì chỉ đổi tên biến và tên file.
+  - **Trạng thái:** chờ Dũng chạy seed 1 và 2 trên Kaggle.
+- **B0: kết quả 3 seed.** Dũng chạy seed 1 và 2 trên Kaggle ngày 2026-11-24 bằng Save & Run All. Output tải về `/Users/tdu/Downloads/results_v1/`, `results_v2/`.
+  - **Kiểm tra trước khi đọc kết quả:**
+    - `args.yaml` của seed 1 và 2 giống hệt seed 0, trừ `seed`, `name`, `save_dir`. Vẫn `model: yolov8s.yaml`, `pretrained: false`, `fliplr: 0`, `optimizer: SGD`, `lr0: 0.01`, `momentum: 0.937`, `epochs: 100`, `imgsz: 960`, `batch: 16`.
+    - md5 nhãn `80a393b9...` khớp cả hai lần. 11.155.724 tham số.
+  - **Lưu:**
+    - Chép vào repo `ket_qua/b0_ket_qua_s1.json`, `b0_ket_qua_s2.json`, `b0_results_s1.csv`, `b0_results_s2.csv`.
+    - Seed 0 vẫn ở `ket_qua/b0_ket_qua.json` và `b0_results.csv` (tên cũ).
+    - Thêm dòng `b0_s1`, `b0_s2` vào `ket_qua.csv`.
+
+    | Seed | Epoch tốt nhất | Val mAP50 | Val mAP50-95 | Test mAP50 | Test mAP50-95 | Test P | Test R | Giờ train |
+    |---|---|---|---|---|---|---|---|---|
+    | 0 | 74 | 0,6455 | 0,4772 | 0,5027 | 0,3813 | 0,768 | 0,399 | 1,69 |
+    | 1 | 39 | 0,6128 | 0,4502 | 0,4391 | 0,3186 | 0,730 | 0,381 | 1,59 |
+    | 2 | 43 | 0,6142 | 0,4706 | 0,4628 | 0,3284 | 0,599 | 0,422 | 1,77 |
+    | **TB ± std** | | 0,624 ± 0,019 | **0,466 ± 0,014** | 0,468 ± 0,032 | **0,343 ± 0,034** | 0,699 ± 0,089 | 0,401 ± 0,020 | |
+
+    Val tính trên 35 lớp, test trên 41 lớp. Test chấm một lần mỗi seed, không dùng để chọn gì. Độ lệch chuẩn là độ lệch chuẩn mẫu (chia n − 1), như các thí nghiệm khác.
+  - **Đọc kết quả:**
+    - **Báo cáo B0 bằng 0,343 ± 0,034 (test mAP50-95, 41 lớp), không dùng 0,381 nữa.**
+      - Seed 0 tình cờ là seed tốt nhất trong 3 seed, cả trên val lẫn test. Nếu chỉ có 1 seed thì B0 bị báo cao hơn trung bình 0,038.
+      - Đây là bằng chứng cụ thể cho quy tắc chạy 3 seed.
+    - **Thứ tự 3 seed giống nhau trên val và test** (0 > 2 > 1). Vậy seed nào tốt trên val thì cũng tốt trên test.
+    - **Độ dao động giữa các seed lớn hơn trên test.** Std test 0,034, gấp khoảng 2,4 lần std val 0,014. Có thể vì test có 6 lớp không có ở val và nhiều lớp chỉ có vài box (xem dưới).
+    - **Đường cong giống seed 0:** val mAP50-95 đi ngang từ khoảng epoch 30. Đỉnh của mỗi seed rơi vào một epoch khác hẳn nhau (74, 39, 43), vì đỉnh chỉ là chỗ cao nhất của một đường dao động.
+      - Seed 1: 0,418 ở epoch 30, 0,424 ở epoch 50, 0,428 ở epoch 100.
+      - Seed 2: 0,464 ở epoch 30, 0,446 ở epoch 50, 0,442 ở epoch 100.
+      - Val cls loss thấp nhất ở epoch 86, 64, 74 rồi tăng lại đến epoch 100 (seed 0: 1,095 → 1,185; seed 1: 1,168 → 1,304; seed 2: 1,190 → 1,278). Train cls loss vẫn giảm, còn khoảng 0,31 ở epoch 100. Cả 3 seed cùng có dấu hiệu overfitting nhẹ ở cuối.
+    - **Precision dao động nhiều hơn recall:** test P 0,60–0,77, R 0,38–0,42. Mọi seed đều bỏ sót khoảng 60% biển.
+  - **AP từng lớp trên test (trung bình 3 seed, 41 lớp):**
+    - **2 lớp AP50 = 0 ở cả 3 seed:** 20 (cấm ô tô, 22 box) và 26 (18 box). Thêm 3 lớp gần 0 (AP50 dưới 0,001): 9, 11, 31.
+    - Lớp thấp khác (AP50-95 dưới 0,08): 32, 4, 43, 18, 19.
+    - Cao nhất (AP50-95 0,76–0,82): 35, 33, 40, 23, 36.
+    - **AP từng lớp dao động rất mạnh giữa các seed.** Ví dụ lớp 38 (89 box) có AP50-95 là 0,62, 0,19, 0,53; lớp 34 (2 box) là 0,75, 0,13, 0,60.
+    - Độ dao động không đi theo số box của lớp: tương quan hạng (Spearman) giữa số box test và std AP từng lớp là 0,00. Vậy lớp nhiều box vẫn có thể dao động mạnh.
+  - **Cập nhật so sánh với mạng phân loại.**
+    - Tương quan Pearson giữa AP50-95 từng lớp của B0 (trung bình 3 seed) và recall từng lớp của A4-res-sâu (trung bình 3 seed) trên 41 lớp là **0,80** (Spearman 0,80).
+    - Từng seed của B0: 0,78, 0,72, 0,81. Con số 0,78 ghi ở trên là của seed 0.
+    - Kết luận cũ không đổi: hai mạng khác hẳn nhau nhưng kém ở cùng những lớp, nên cái khó nằm ở dữ liệu.
+  - **Chạy lại seed 0 cho kết quả trùng hệt.**
+    - Dũng chạy lại seed 0 bằng script mới (output ở `/Users/tdu/Downloads/results_v0/`).
+    - So với lần 2026-11-23: mọi cột của `results.csv` trong cả 100 epoch (loss, P, R, mAP, lr) khớp từng chữ số, và mọi số val, test trong JSON cũng khớp. Chỉ thời gian khác: 106,0 phút so với 101,2 phút.
+    - Lý do: `args.yaml` có `deterministic: true` (mặc định của Ultralytics), cùng seed và cùng loại GPU (T4).
+    - Hệ quả:
+      - Kết quả B0 tái lập được. Khác biệt giữa 3 seed hoàn toàn do seed, không phải do nhiễu ngẫu nhiên của GPU.
+      - Script có biến `SEED` mới cho đúng kết quả như bản cũ, nên đã kiểm được phần code đã sửa.
+    - Ghi một dòng `b0_s0_chay_lai` trong `ket_qua.csv`. **Không tính dòng này vào trung bình 3 seed.**
+  - **Hạn chế:** không tìm lr; chọn `best.pt` theo mAP50-95 val, tức đỉnh của một đường dao động. So với mạng phân loại chỉ ở mức ý tưởng, vì mAP và macro-F1 là hai thước đo khác nhau.
+- **Tuần 3: bản nháp đầu của báo cáo (nhánh `dung/bao-cao`, tách từ `dung/b0`).** Kế hoạch: `ke_hoach/dung_lam_mot_minh.md`, tuần 3.
+  - **Quyết định của Dũng (2026-11-24):** viết bằng Markdown trong repo. Cô không có mẫu và không giới hạn số trang.
+  - **File:** `bao_cao/bao_cao.md`. Hình ở `bao_cao/hinh/` (8 file PNG, chỉ là biểu đồ số liệu, không chứa ảnh của dataset).
+  - **Cấu trúc**, theo kế hoạch tuần 3:
+    1. Bài toán và quy tắc thí nghiệm.
+    2. Dữ liệu (mục A–D của sổ).
+    3. Hướng A từ A0 đến A7, mỗi mạng có bảng từng lớp: kích thước đầu ra, tham số, receptive field.
+    4. B0.
+    5. Phân tích trên test: Thí nghiệm 5, Thí nghiệm 3, vùng nền.
+    6. H1–H4.
+    7. Hỏi đáp theo danh sách "Câu hỏi báo cáo phải trả lời" của kế hoạch.
+    8. Hạn chế.
+    9. Tái lập.
+    10. Tài liệu tham khảo.
+  - **Nguồn số liệu:** chỉ lấy từ sổ này, `ket_qua/ket_qua.csv` và `ket_qua/bang_tham_so.md`. Đã đối chiếu trung bình ± độ lệch chuẩn của 17 cấu hình với `ket_qua.csv`: khớp. Chỉ lệch chữ số thứ tư ở vài độ lệch chuẩn, vì `ket_qua.csv` làm tròn 4 chữ số trước khi tính (ví dụ A1: 0,0263 trong sổ, 0,0264 khi tính lại từ CSV).
+  - **Script vẽ hình:** `src/ve_hinh_bao_cao.py`, đọc `log.csv` của các lần chạy và `ket_qua/`, không train hay chấm lại gì.
+    - Đường cong: trung bình 3 seed, dải mờ từ seed thấp nhất đến seed cao nhất.
+    - Màu theo bảng màu đã kiểm cho người mù màu (skill dataviz của Claude Code).
+    - Đã mở xem từng hình. Sửa nhãn trục bị đè ở hình val/test, và sửa tiêu đề hình A0–A2: tiêu đề cũ nói "val loss tăng lại", nhưng trung bình 3 seed của A2 gần như đi ngang.
+  - **Phát hiện: hình confusion matrix cũ thiếu cột.**
+    - `src/phan_tich_test.py` chỉ vẽ 41 cột của các lớp có ở test. Vì vậy mọi dự đoán rơi vào lớp chỉ có ở train bị mất khỏi hình, kể cả cặp nhầm nhiều nhất 13 → 48 (77%).
+    - Số in ra màn hình không bị ảnh hưởng, vì confusion matrix tính trên đủ 52 × 52.
+    - Đã sửa: hàng là 41 lớp có ở test, cột là đủ 52 lớp, số của lớp không có ở test tô đỏ. Hình mới: `bao_cao/hinh/h7_cm_test.png`.
+  - **Transfer learning:** đã đọc giáo trình mục 4.10 (trang 86–90). Câu trả lời trong báo cáo ghi rõ là lý thuyết, kỳ vọng với dữ liệu này là suy luận, không có số liệu.
+  - **Việc còn lại cho Dũng:**
+    - Điền MSSV ở đầu báo cáo.
+    - Đọc hết báo cáo, nhất là phần bảng tham số (mục 3) và phần hỏi đáp (mục 6, 7), để tự trả lời được khi cô hỏi.
+    - Báo chỗ nào muốn viết lại, rút gọn hoặc thêm.
+  - **Chưa làm:** đổi sang Word hoặc PDF; slide thuyết trình (kế hoạch chưa nhắc).
+
+**2026-11-30** (nhánh `dung/lam-them`, tách từ `dung/bao-cao`)
+- **Phần làm thêm: Dũng yêu cầu làm cả ba phần.**
+  1. A5: khởi tạo và hàm kích hoạt (kế hoạch cũ `ke_hoach/nguoi_3_minh_quan_A3-A7.md`, mục A5).
+  2. A4: mạng rất sâu, để thử có suy biến không (hạn chế đã ghi ở A4, mục 2026-11-20).
+  3. Đổi cách chia tập, để đo điểm dao động bao nhiêu theo cách chia (đề xuất ở mục A1b).
+  - **Quyết định của Dũng về test:** phần làm thêm của A5 và A4 chỉ báo trên val. Test đã chấm một lần ngày 2026-11-23 cho cấu hình đã chốt. Nếu có bản thắng trên val thì cũng không đổi cấu hình đã chốt, vì việc chọn diễn ra sau khi đã thấy test. Phần 3 chấm test của chính mỗi cách chia mới. Việc này không dùng để chọn gì.
+- **Cách làm, ghi trước khi chạy.** Mọi bản đều xuất phát từ cấu hình đã chốt (A4-res-sâu, `a4rs`, tăng cường `a3`, Adam 1e-3, lr không đổi, batch 128, 30 epoch), 3 seed, đổi một yếu tố.
+  - **Khởi tạo** (`src/models/khoi_tao.py`, `train.py --init`; giáo trình 4.3, trang 58–62):
+    - `default`: mặc định của PyTorch, `kaiming_uniform_(a=√5)`, tức var(w) = 1/(3·N_in). Chính là A4-res-sâu, không chạy lại.
+    - `he`: Gaussian, var(w) = 2/N_in (giáo trình 4.3.4).
+    - `xavier`: Gaussian, var(w) = 2/(N_in + N_out), bản của bài gốc (giáo trình 4.3.3 nêu cả bản này lẫn bản 1/N_in của Caffe).
+    - `normal001`: Gaussian, độ lệch chuẩn 0,01.
+    - Áp cho trọng số mọi conv và FC; bias của FC về 0; BN giữ γ = 1, β = 0. Đường mặc định không đổi gì, nên các lần chạy cũ tái lập như trước.
+  - **Hàm kích hoạt:** `a4rs_leaky` (LeakyReLU 0,01) và `a4rs_swish` (SiLU) thay mọi ReLU của `a4rs`. Số tham số giữ nguyên 1.239.764. ReLU là A4-res-sâu.
+  - **Mạng rất sâu** (`a4pr`, `a4rr`): giữ 4 tầng 32–256 kênh, số block mỗi tầng (3, 4, 6, 3) như ResNet-34 (He 2016, Bảng 1), tổng 1 + 2·16 = 33 conv 3×3.
+    - `a4pr` không có nhánh tắt: 5.293.396 tham số. Tính tay: 1.195.860 của plain-sâu cộng 11 block thêm (37.120 + 221.952 + 1.477.120 + 2.361.344 = 4.097.536).
+    - `a4rr` thêm 43.904 tham số nhánh tắt, tổng 5.337.300.
+    - `src.summary` khớp cả hai. Ba mạng A4 cũ vẫn nạp được `best.pt` đã lưu.
+    - So `a4pr` với `a4ps` (9 conv) để xem suy biến; so `a4rr` với `a4rs` để xem kết nối tắt.
+    - Chạy thử 1 epoch: 79–83 giây mỗi epoch (`a4rs`: 21 giây), tức khoảng 40 phút mỗi lần chạy.
+  - **Cách chia khác** (`src/data/make_manifest_chia.py`):
+    - Chép nguyên hàm `assign` của `du_lieu/scripts/make_split.py`, lấy nhóm frame từ `manifest.csv`, đổi seed chia thành 1 và 2. Ghi `data/vn_signs_crops/manifest_chia{1,2}.csv` và `du_lieu/crops_info_chia{1,2}.json` (mean/std trên train của mỗi cách chia). Không sửa `du_lieu/splits` hay `manifest.csv`.
+    - **Kiểm thuật toán:** trả 5 chỗ sửa nhãn (B1, C4, C5) về nhãn archive rồi chạy seed 0: trùng 3191/3191 ảnh với split đang dùng. Vậy script chép đúng thuật toán.
+    - Hai cách chia mới dùng nhãn đã sửa. Ảnh cùng tập với split đang dùng: seed 1 là 77,3%, seed 2 là 75,6%. Số lớp val/test: seed 1 là 35/41, seed 2 là 36/40. 11 lớp không có ở test vẫn y như cũ (seed 2 thiếu thêm lớp 33).
+    - Train `a4rs` 3 seed trên mỗi cách chia, tên `a4rs_adam_lr0.001_auga3_chia{1,2}_s{0,1,2}`, rồi chấm test của chính cách chia đó một lần. Macro-F1 tính trên các lớp có ở test của từng cách chia.
+  - **Đo tín hiệu và gradient lúc khởi tạo** (`src/kiem_khoi_tao.py`; một batch 128 ảnh train, chưa train). Bảng ghi std đầu ra của conv (trước BN), loss ban đầu và chuẩn gradient. Loss khi đoán đều 52 lớp là ln 52 = 3,951.
+
+    | Mạng | Khởi tạo | Std conv đầu → giữa → cuối | Loss ban đầu | ‖grad‖ conv đầu | ‖grad‖ FC cuối |
+    |---|---|---|---|---|---|
+    | A1 (không BN) | default | 0,49 → 0,030 → 0,021 | 3,955 | 1,5·10⁻³ | 0,024 |
+    | A1 | he | 1,37 → 1,82 → 1,78 | 5,593 | 2,29 | 7,63 |
+    | A1 | xavier | 0,40 → 0,089 → 0,061 | 3,941 | 0,083 | 0,16 |
+    | A1 | **normal001** | 0,050 → 2,8·10⁻⁵ → **6,5·10⁻⁶** | 3,951 | **5,7·10⁻⁶** | 1,1·10⁻⁵ |
+    | A4-res-sâu (BN) | default | 0,48 → 0,57 → 0,57 | 3,963 | 0,27 | 1,66 |
+    | A4-res-sâu | he | 1,45 → 1,37 → 1,42 | 4,457 | 0,35 | 2,03 |
+    | A4-res-sâu | xavier | 0,42 → 0,79 → 0,82 | 4,387 | 1,08 | 1,98 |
+    | A4-res-sâu | **normal001** | 0,053 → 0,23 → 0,11 | 3,974 | **0,96** | 1,64 |
+
+    - **Không có BN (A1), N(0; 0,01) làm tín hiệu và gradient gần như triệt tiêu.** Std giảm khoảng 10 lần qua mỗi lớp. Gradient ở conv đầu chỉ 5,7·10⁻⁶. Đúng như giáo trình 4.3.2: trọng số quá nhỏ thì phương sai giảm dần qua từng lớp.
+    - Mặc định của PyTorch trên A1 cũng làm tín hiệu nhỏ dần (0,49 xuống 0,02), vì var(w) = 1/(3·N_in) nhỏ hơn mức 2/N_in mà ReLU cần. He giữ std khoảng 1,4–1,8 qua các lớp, đúng mục đích của nó.
+    - **Có BN (A4-res-sâu), mọi cách khởi tạo đều cho gradient cỡ 0,3–1,1.** BN chia lại cho độ lệch chuẩn của batch ngay sau mỗi conv, nên cỡ trọng số ban đầu gần như không ảnh hưởng tín hiệu đi tiếp.
+  - **Dự đoán, ghi trước khi chạy:**
+    1. **Khởi tạo:** với BN sau mọi conv, 4 cách khởi tạo cho val macro-F1 chênh nhau trong mức nhiễu khoảng ±0,04 (mục A5). N(0; 0,01) không làm hỏng việc train như ở mạng không BN.
+    2. **Hàm kích hoạt:** LeakyReLU 0,01 gần như ReLU (độ dốc phần âm rất nhỏ), nên hoà. Swish cũng nhiều khả năng hoà.
+    3. **Mạng rất sâu:** bài ResNet (Bảng 2, Hình 4) thấy mạng trơn 34 lớp có lỗi train cao hơn mạng trơn 18 lớp trên ImageNet, dù có BN. Dự đoán `a4pr` (33 conv) có train loss cao hơn `a4ps` (9 conv), tức có suy biến. `a4rr` thì không: train loss bằng hoặc thấp hơn `a4rs`. Không chắc chắn, vì dữ liệu ở đây nhỏ hơn ImageNet nhiều và chỉ có 30 epoch.
+    4. **Cách chia:** test macro-F1 giữa các cách chia chênh nhau nhiều hơn độ lệch chuẩn giữa các seed (0,03), vì mỗi cách chia có cảnh test khác nhau và nhiều lớp chỉ có 1 cảnh ở test (Thí nghiệm 3).
+  - **Thứ tự chạy** (nối tiếp, chạy nền trên MPS, 27 lần, ước tính 7–8 giờ): khởi tạo (9), hàm kích hoạt (6), cách chia (6), mạng rất sâu (6).
+
+**2026-12-01** (nhánh `dung/lam-them`)
+- **Kết quả phần làm thêm.** 27/27 lần chạy xong, không lỗi, từ 21:35 ngày 30/11 đến 02:59 ngày 01/12 (`ket_qua.csv`, `thi_nghiem` A5-init-*, A5-act-*, Chia-1, Chia-2, A4-plain-rat-sau, A4-res-rat-sau). Mỗi lần 30 epoch, chọn epoch theo val macro-F1. Val macro-F1 tính trên 35 lớp. Mọi số dạng trung bình ± độ lệch chuẩn của 3 seed.
+  - **Khởi tạo và hàm kích hoạt** (so với A4-res-sâu, val 0,6517 ± 0,0139):
+
+    | Bản | Val macro-F1 | Chênh | Train loss epoch 5 | Train loss epoch 30 |
+    |---|---|---|---|---|
+    | default (A4-res-sâu) | 0,6517 ± 0,0139 | — | 0,682 | 0,029 |
+    | init he | 0,6305 ± 0,0192 | −0,021 | 0,586 | 0,031 |
+    | init xavier | 0,6643 ± 0,0304 | +0,013 | 0,586 | 0,029 |
+    | init normal001 | 0,6049 ± 0,0143 | −0,047 | 0,998 | 0,056 |
+    | LeakyReLU 0,01 | 0,6683 ± 0,0190 | +0,017 | 0,686 | 0,034 |
+    | Swish (SiLU) | 0,6970 ± 0,0341 | +0,045 | 0,676 | 0,030 |
+
+    Train loss là trung bình trên ảnh đã tăng cường trong epoch (cột `train_loss` của `log.csv`), trung bình 3 seed.
+    - **Dự đoán 1 đúng một phần.** He và Xavier hoà với mặc định (chênh nhỏ hơn độ lệch chuẩn). N(0; 0,01) vẫn train được, không chết như A1 không có BN, nhưng thấp hơn 0,047: lớn hơn độ lệch chuẩn của cả hai bên và vượt ngưỡng ±0,04 đã đoán. Bằng chứng là nó học chậm hơn: train loss epoch 5 là 0,998 so với 0,59–0,68 của ba bản kia, và đến epoch 30 vẫn gấp đôi (0,056 so với 0,029). Ở bảng đo lúc khởi tạo, BN giữ được gradient (0,96), nên chỗ chậm có lẽ đến từ lớp FC cuối và nhánh tắt, nơi không có BN chuẩn hoá lại. Đây là giả thuyết, chưa đo.
+    - **Dự đoán 2 đúng với LeakyReLU, sai với Swish.** LeakyReLU hơn 0,017, nhỏ hơn độ lệch chuẩn, nên hoà. Swish hơn 0,045, lớn hơn độ lệch chuẩn của cả hai bên. Theo quy tắc chọn đặt trước, Swish thắng trên val. Nhưng seed 2 của Swish chỉ đạt 0,658, ngang mặc định. 3 seed chưa đủ để chắc.
+  - **Mạng rất sâu (33 conv)** so với mạng 9 conv cùng loại. "Train sạch" là `src.evaluate --split train`: `best.pt`, chế độ eval, không tăng cường, 52 lớp.
+
+    | Mạng | Số conv | Tham số | Val macro-F1 | Train loss epoch 20 / 30 | Train sạch loss | Train sạch acc |
+    |---|---|---|---|---|---|---|
+    | A4-plain-sâu `a4ps` | 9 | 1.195.860 | 0,6605 ± 0,0244 | 0,053 / 0,029 | 0,0153 ± 0,0028 | 0,9963 ± 0,0011 |
+    | A4-plain-rất-sâu `a4pr` | 33 | 5.293.396 | 0,7272 ± 0,1011 | 0,299 / 0,122 | 0,0941 ± 0,0772 | 0,9736 ± 0,0252 |
+    | A4-res-sâu `a4rs` | 9 | 1.239.764 | 0,6517 ± 0,0139 | 0,072 / 0,029 | 0,0311 ± 0,0093 | 0,9927 ± 0,0029 |
+    | A4-res-rất-sâu `a4rr` | 33 | 5.337.300 | 0,7367 ± 0,0384 | 0,062 / 0,043 | 0,0372 ± 0,0093 | 0,9894 ± 0,0026 |
+
+    - **Dự đoán 3 đúng ở phía train.** Ở mọi epoch đã xem (1, 5, 10, 20, 30), `a4pr` có train loss cao hơn `a4ps`. Train sạch loss gấp 6 lần (0,094 so với 0,015) và acc thấp hơn 2,3 điểm. Mạng trơn sâu hơn khớp train kém hơn: đúng là suy biến như He 2016 (Bảng 2, Hình 4). `a4rr` gần như bằng `a4rs` (train sạch loss 0,037 so với 0,031): kết nối tắt bỏ được suy biến. `a4pr` cũng dao động giữa các seed hơn hẳn: val có độ lệch chuẩn 0,10, train sạch loss có độ lệch chuẩn 0,077.
+    - **Nhưng trên val, cả hai mạng 33 conv đều tốt hơn mạng 9 conv.** `a4rr` hơn `a4rs` 0,085, lớn hơn 2 lần độ lệch chuẩn của mỗi bên. `a4pr` hơn `a4ps` 0,067, nhưng độ lệch chuẩn 0,10, nên theo quy tắc là hoà. Khác với ImageNet trong bài ResNet, ở đây mạng 9 conv đã khớp train gần hết (99,3–99,6%) mà val chỉ 0,65. Cái giới hạn val là overfitting, không phải khả năng khớp train. Nên mạng sâu khớp train kém hơn một chút vẫn có thể tổng quát tốt hơn. Vì sao mạng sâu tổng quát tốt hơn thì chưa đo. Có thể do vùng nhìn (receptive field) rộng hơn, hoặc do nhiễu của BN ở 33 lớp. Đây là giả thuyết.
+    - Best epoch của `a4pr` là 29/29/29 và val F1 vẫn tăng từ epoch 20 (0,613) đến 30 (0,659). Vậy 30 epoch chưa đủ cho mạng này, kết quả có thể còn thấp hơn khả năng thật.
+    - **Ảnh hưởng tới cấu hình đã chốt:** nếu thử mạng rất sâu trước khi chốt, `a4rr` sẽ được chọn (val 0,737 so với 0,652). Theo quyết định của Dũng ngày 2026-11-30, không đổi cấu hình đã chốt và không chấm test cho `a4rr`, vì việc chọn diễn ra sau khi đã thấy test. Ghi vào phần hạn chế của báo cáo.
+  - **Đổi cách chia tập** (`a4rs`, cùng cấu hình; mỗi cách chia chấm test của chính nó một lần, `src.evaluate --cham-test`, ngày 2026-12-01):
+
+    | Cách chia | Ảnh cùng tập với chia 0 | Lớp val/test | Val macro-F1 | Test macro-F1 | Val − test |
+    |---|---|---|---|---|---|
+    | Chia 0 (đang dùng) | 100% | 35/41 | 0,6517 ± 0,0139 | 0,4969 ± 0,0306 | 0,155 |
+    | Chia 1 | 77,3% | 35/41 | 0,5846 ± 0,0140 | 0,5221 ± 0,0142 | 0,063 |
+    | Chia 2 | 75,6% | 36/40 | 0,6299 ± 0,0104 | 0,5161 ± 0,0253 | 0,114 |
+
+    - Điểm test từng seed: chia 1 là 0,5306 / 0,5057 / 0,5299; chia 2 là 0,5254 / 0,5355 / 0,4875.
+    - **Dự đoán 4 sai.** Giữa 3 cách chia, trung bình test lệch nhau 0,013 (độ lệch chuẩn của 3 giá trị trung bình; khoảng 0,497–0,522, rộng 0,025). Mức đó không lớn hơn độ lệch chuẩn giữa các seed (0,014–0,031). Cách chia đang dùng cho test thấp nhất trong 3, nhưng chỉ thấp hơn khoảng 0,02.
+    - **Val dao động theo cách chia nhiều hơn test** (0,585–0,652, rộng 0,067). Khoảng cách val − test thay đổi từ 0,06 đến 0,15. Vậy khoảng cách 0,155 ở cách chia đang dùng (Thí nghiệm 3, H4) một phần do cách chia: val của chia 0 dễ hơn val của hai cách chia kia. Còn phần lớn khoảng cách vẫn có ở mọi cách chia (ít nhất 0,06).
+    - Hai cách chia mới có test là cảnh khác (chỉ 75–77% ảnh giữ nguyên tập), nên con số 0,50–0,52 không phải may mắn của một bộ test.
+- **Cập nhật báo cáo** (`bao_cao/bao_cao.md`, bản nháp 2):
+  - Thêm mục 3.10 cho phần làm thêm, và Hình 9 (`bao_cao/hinh/h9_a4_rat_sau.png`, vẽ bằng `src/ve_hinh_bao_cao.py`).
+  - Sửa các chỗ có nhắc tới phần này: tóm tắt, mục 3.6, hỏi đáp 7.2 và 7.4, hạn chế, lệnh tái lập.
+  - Mục hạn chế ghi thêm: cấu hình đã chốt không còn là bản tốt nhất trên val. `a4rr` đạt 0,737 và Swish 0,697 trên val. Hai bản này không được chấm test.
+  - Vẽ lại 8 hình cũ, ra y hệt bản trước.
+- **Chưa làm:** commit nhánh `dung/lam-them` (chờ Dũng đồng ý).
 
 **2026-11-09**
 - Nhận kết quả catalog: đã xem đủ 683/683 box (599 Đúng, 80 Không rõ, 4 Sai). Chi tiết ở mục G.
@@ -540,6 +1356,8 @@ Chưa tạo file zip vì dữ liệu có thể đổi sau khi bạn sửa trong 
 
 #### Phân công (chốt tên 2026-11-10)
 
+**Hết hiệu lực từ 2026-11-19:** nhóm chỉ còn Dũng. Phạm vi và lịch mới ở mục "Kế hoạch rút gọn khi làm một mình" ngay dưới đây và ở [`ke_hoach/dung_lam_mot_minh.md`](ke_hoach/dung_lam_mot_minh.md). Bảng dưới giữ lại làm lịch sử.
+
 Kế hoạch chi tiết cho từng người (việc, lệnh, tiêu chí xong, bàn giao, câu hỏi phải trả lời) ở thư mục [`ke_hoach/`](ke_hoach/00_chung.md): `00_chung.md` và 4 file `nguoi_1` … `nguoi_4`. Khi kế hoạch đổi, sửa ở sổ này trước rồi sửa các file đó theo.
 
 | Người | Việc | Phần báo cáo |
@@ -554,6 +1372,31 @@ Kế hoạch chi tiết cho từng người (việc, lệnh, tiêu chí xong, b�
 **Đã hỏi cô (2026-11-10):** không được dùng mạng đã học trước. Đã bỏ A6, B2b; B0, B1, B2a train từ đầu.
 
 **Chưa biết, nhóm sẽ trả lời sau:** MSSV và thế mạnh từng người, hạn nộp báo cáo, mỗi người có tài khoản Kaggle hoặc Colab hay không.
+
+### Kế hoạch rút gọn khi làm một mình (2026-11-19)
+
+**Vì sao đổi:** nhóm chỉ còn Dũng, hạn còn 2–3 tuần. Chi tiết từng bước, lệnh và tiêu chí xong ở [`ke_hoach/dung_lam_mot_minh.md`](ke_hoach/dung_lam_mot_minh.md).
+
+**Nguyên tắc:**
+- Giữ hướng A, vì đây đúng phần "tự xây mạng" mà cô chấm nặng, và rẻ: 1–2 giây mỗi epoch trên M2.
+- Cắt hướng B: YOLO tạo từ `yolov8s.yaml` của Ultralytics, và tốn 551 giây mỗi epoch trên M2.
+- Giữ các câu H1–H4, trả lời bằng thí nghiệm rẻ nhất có số liệu.
+
+| Việc | Trạng thái mới |
+|---|---|
+| A0–A4 | Giữ |
+| A5 | Rút gọn còn optimizer và lịch lr. Khởi tạo và hàm kích hoạt là phần làm thêm |
+| A7 | Giữ, vì chỉ dùng lại các lần chạy đã có |
+| B0 | Làm thêm, 1 seed, `optimizer=SGD lr0=0.01 momentum=0.937`. Chỉ làm nếu 100 epoch vừa một phiên Kaggle (đo 1 epoch trước) |
+| B1, B2a, chọn lr cho YOLO | Bỏ |
+| Thí nghiệm 3, 5 | Giữ |
+| Thí nghiệm 6 | Bỏ. H3 trả lời bằng lý thuyết, cộng một phép thử: vùng nền không chứa biển |
+| Thí nghiệm 1, 2, 4 | Bỏ |
+
+**Hạn chế phải ghi trong báo cáo:**
+- Không có hệ hai giai đoạn, nên H2 không có số liệu.
+- Không có ảnh tự chụp, nên H3 không có số đo trên ảnh thật ngoài phân phối.
+- B0, nếu làm, không tìm lr và chỉ chạy 1 seed.
 
 ### Chạy thử 1 epoch (2026-11-09) ✅
 **Mục đích:** Kiểm tra Ultralytics đọc đúng dataset và chạy hết quy trình train, chấm val, chấm test. Không dùng để đánh giá chất lượng model.
@@ -775,11 +1618,37 @@ Mô hình hiện tại (YOLO) làm cả hai việc cùng lúc: một lần chạ
 
 **Cách trả lời bằng số liệu:** Có thể thêm một thí nghiệm: dùng YOLO một lớp "biển báo" để tìm vùng, rồi phân loại vùng cắt, so với YOLO 52 lớp trên cùng test. Chưa đưa vào mục E vì cần thêm một bộ phân loại.
 
+**Cập nhật 2026-11-23 (bước 2.5).** Không có số liệu của hệ hai giai đoạn B1, vì B1 đã bị cắt khỏi kế hoạch. Phần dưới là lý thuyết, cộng các số đã đo được.
+- **Lý thuyết** (giáo trình `dl_lecturenotes`, mục 6.3–6.4, đã đọc 2026-11-23):
+  - Bộ phát hiện hai giai đoạn (R-CNN, Fast R-CNN, Faster R-CNN): đề xuất vùng trước, rồi phân loại và chỉnh từng vùng.
+  - Bộ phát hiện một giai đoạn (YOLO, SSD): định vị và phân loại trong một lần chạy. Giáo trình nhận xét loại này thường nhanh hơn nhưng có thể kém chính xác hơn. YOLOv1 khó phát hiện vật nhỏ; YOLOv3 sửa bằng cách dự đoán ở nhiều tỷ lệ.
+  - Ngay ở cách quét cửa sổ (6.3.1), bộ phân loại phải nhận ra cả trường hợp "nền". Mục 6.5.1 nêu số vùng nền áp đảo số vùng có vật.
+  - Hướng A của nhóm chính là giai đoạn 2 của một hệ hai giai đoạn: phân loại vùng đã cắt.
+- **Số liệu liên quan đã có:**
+  1. **Giai đoạn 2 nếu giai đoạn 1 hoàn hảo:** khi cho box thật, mạng phân loại tốt nhất đạt test macro-F1 0,497 (A4-res-sâu) đến 0,544 (A7), trên 41 lớp. Đây là trần của hệ hai giai đoạn dùng mạng này. Giai đoạn 1 bỏ sót biển nào thì điểm còn thấp hơn (lỗi dồn tầng).
+  2. **Giai đoạn 2 phải xử lý được vùng không có biển.** Phép thử vùng nền: mạng 52 lớp gán 23–32% vùng nền vào một loại biển với xác suất trên 0,9. Ngưỡng softmax chỉ tách được biển thật với nền ở AUROC khoảng 0,74. Vậy nếu giai đoạn 1 đề xuất nhầm vùng nền, giai đoạn 2 hiện tại sẽ biến nó thành báo nhầm có độ tin cậy cao. Muốn ghép hai giai đoạn thì phải thêm lớp "nền" khi train bộ phân loại, giống bộ phân loại của R-CNN.
+  3. **Cỡ ảnh cắt không phải nguyên nhân chính của lỗi phân loại** (Thí nghiệm 3: độ chính xác không tăng theo cỡ box). Lợi ích "bộ phân loại nhìn vùng cắt ở độ phân giải cao" vì vậy chưa thấy rõ trên dữ liệu này.
+- B0 (YOLO một giai đoạn) chạy ở bước 2.3. Nếu có kết quả thì so ở mức ý tưởng, vì mAP của B0 và macro-F1 trên box thật của hướng A không cùng thước đo.
+- **Cập nhật 2026-11-24 (B0, 3 seed):**
+  - B0 đạt test mAP50-95 0,343 ± 0,034, mAP50 0,468 ± 0,032 (41 lớp). Recall chỉ 0,40 ± 0,02: hệ một giai đoạn bỏ sót khoảng 60% biển.
+  - AP từng lớp của B0 tương quan 0,80 với recall từng lớp của mạng phân loại A4-res-sâu. Vậy hệ một giai đoạn và giai đoạn 2 của hệ hai giai đoạn khó ở cùng những lớp; tách thành hai giai đoạn chưa chắc sửa được những lớp này.
+  - Chi tiết ở "Lịch sử thay đổi", mục 2026-11-24.
+
 ### H3. Gặp ảnh nằm ngoài phân phối (out-of-distribution) thì sao?
 - YOLO không có lớp "không biết". Với mọi ảnh, nó vẫn chấm điểm 52 lớp cho từng vùng, nên có thể báo nhầm với độ tin cậy cao. Ví dụ rủi ro: biển hiệu cửa hàng tròn màu đỏ bị nhận thành biển cấm.
 - Với ảnh khác điều kiện (ban đêm, mưa, camera khác, thành phố khác), thường sẽ sót biển nhiều hơn và độ tin cậy thấp hơn.
 - Dữ liệu hiện tại: quay ở TP.HCM bằng một loại camera. Chưa kiểm tra có ảnh ban đêm không. Mọi ảnh test đều cùng nguồn với train, nên **điểm test hiện tại không nói gì về ảnh ngoài phân phối**.
 - Cách đo: Thí nghiệm 6.
+
+**Cập nhật 2026-11-23 (bước 2.5).** Thí nghiệm 6 (bộ ảnh ngoài phân phối tự gán nhãn) đã bị cắt. Thay bằng hai bằng chứng rẻ cho mạng phân loại A4-res-sâu:
+- **Vùng nền không có biển** (`src/ood_nen.py`, 500 vùng từ ảnh test):
+  - Mạng gán **mọi** vùng vào một trong 52 lớp. 69–79% vùng có xác suất lớn nhất trên 0,5, và **23–32% trên 0,9**.
+  - Biển thật trên 0,9 chỉ 60–67%. Dùng xác suất softmax lớn nhất để tách biển thật với nền đạt AUROC 0,73–0,76.
+  - Kết luận: softmax đo "lớp nào giống nhất trong 52 lớp", không đo "có phải biển hay không". Mạng cần một lớp "nền", hoặc một cách phát hiện ngoài phân phối riêng.
+- **Cảnh mới mà lớp đó chưa từng gặp ở train** (Thí nghiệm 3):
+  - Nhiều lớp ở test chỉ đến từ 1 cảnh. Khi cảnh test khác cảnh train (nền trời thay vì nền cây, ảnh mờ), recall có thể rơi về gần 0, ví dụ lớp 6, 19, 20, 43.
+  - Đây là một dạng lệch phân phối nhẹ ngay trong cùng bộ dữ liệu. Ảnh khác hẳn (ban đêm, thành phố khác) chưa được đo.
+- Test macro-F1 của G (0,47–0,54) đã là điểm trên cảnh chưa thấy khi train. Nhờ chia theo nhóm frame, điểm này gần với tình huống "ảnh mới" hơn điểm của split gốc (0,96, Thí nghiệm 5).
 
 ### H4. Có tập train rồi, nhưng ảnh mới không giống lắm thì kết quả thế nào? Có phải overfitting không?
 - Kết quả sẽ thấp hơn điểm test. Mức giảm tùy ảnh mới khác bao nhiêu.
