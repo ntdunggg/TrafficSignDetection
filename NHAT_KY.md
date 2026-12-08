@@ -885,7 +885,68 @@ Sổ chung của nhóm, Dũng giữ. Từ 2026-11-19 nhóm chỉ còn Dũng, k�
   - Sửa các chỗ có nhắc tới phần này: tóm tắt, mục 3.6, hỏi đáp 7.2 và 7.4, hạn chế, lệnh tái lập.
   - Mục hạn chế ghi thêm: cấu hình đã chốt không còn là bản tốt nhất trên val. `a4rr` đạt 0,737 và Swish 0,697 trên val. Hai bản này không được chấm test.
   - Vẽ lại 8 hình cũ, ra y hệt bản trước.
-- **Chưa làm:** commit nhánh `dung/lam-them` (chờ Dũng đồng ý).
+- **Chưa làm:** commit nhánh `dung/lam-them` (chờ Dũng đồng ý). Đã commit `438c992`, gộp vào `main` qua PR #5 ngày 2026-12-03.
+
+**2026-12-03** (nhánh `dung/bao-cao-word`)
+- **Dũng đưa báo cáo và slide mẫu.** Đó là bài nhóm 8 môn Học máy, cùng giảng viên: `Nhóm 8.pdf` 46 trang, `Nhom 8.pptx` 12 slide.
+  - **Khung báo cáo mẫu:** bìa có logo ĐHBK, mục lục, thông tin nhóm, giới thiệu, mô tả bài toán, dữ liệu, phương pháp, thiết kế hệ thống, cài đặt, thực nghiệm, đánh giá, hướng dẫn sử dụng, khó khăn và cách giải quyết, kết luận và hướng phát triển, phụ lục.
+  - **Slide mẫu:** nền navy, tiêu đề "01 | ...".
+  - **Hai chỗ không chép theo mẫu:** slide 5 ghi R² "Thấp nhất ✓" (sai, R² cao mới tốt); mẫu không có seed hay độ lệch chuẩn.
+- **Quyết định của Dũng:**
+  - Sắp xếp báo cáo theo khung mẫu, xuất Word.
+  - Làm slide PowerPoint theo phong cách mẫu.
+  - Bìa và bảng thông tin để trống, Dũng tự điền. Để nguyên MSSV.
+  - Cần giao diện demo kiểu camera realtime, phát hiện và phân loại, và các biểu đồ số liệu chứng minh kết quả.
+- **Sắp xếp lại `bao_cao/bao_cao.md`** (bản nháp 3):
+  - **Chương mới:** 1 Giới thiệu, 2.4 Các chỉ số đánh giá, 5 Thiết kế hệ thống (có demo), 6 Cài đặt, 11 Khó khăn và cách giải quyết, 12.1 Kết luận, 12.3 Hướng phát triển, Phụ lục A (chép `ket_qua/bang_tham_so.md`), Phụ lục B.
+  - **Phần chữ cũ giữ nguyên, chỉ chuyển chỗ.** Script đánh lại mọi "mục x.y" và "Hình N". Đã kiểm: không tham chiếu nào trỏ tới mục không có; mọi dòng cũ còn trong bản mới, trừ phần đầu, mục lục và dòng "Môi trường" (chuyển sang mục 6.3).
+  - **Bảng đổi số mục:**
+    - mục cũ 1.x → 2.x; 2.x → 3.x; 3.1–3.8 → 4.1–4.8; 3.10 → 4.9; 4.1 → 4.10;
+    - 3.9 → 7.1; 4.2 → 7.2; 5.1–5.3 → 7.3–7.5;
+    - chương 6 → 8; 7.x → 9.x; 9 → 10; 8 → 12.2.
+- **Sáu hình mới** (`src/ve_hinh_bao_cao.py`): sơ đồ luồng xử lý; số tham số so với test macro-F1; recall từng lớp theo số cảnh; B0 so với A4 từng lớp; phần làm thêm; phân bố MSP của vùng nền.
+  - **MSP lưu lại:** `src/ood_nen.py` thêm `--luu` để ghi MSP ra `ket_qua/ood_nen_msp.csv`. Chạy lại trên 3 seed, ra đúng số cũ: MSP > 0,9 ở 32,2% / 25,8% / 23,2% vùng nền, AUROC 0,729 / 0,760 / 0,742.
+  - **Phát hiện mới, ghi vào mục 7.4:** 25/41 lớp chỉ có 1 cảnh ở test có recall trung bình (A4-res-sâu, 3 seed) **0,42**. 16 lớp có từ 2 cảnh trở lên có **0,82**.
+    - Ở lớp 1 cảnh: 10 lớp có recall dưới 0,05, 5 lớp trên 0,95.
+    - Ở lớp từ 2 cảnh: không lớp nào dưới 0,05.
+  - Tương quan B0 với A4 tính lại từ file: 0,797, khớp số 0,80 đã ghi.
+- **Giao diện demo `demo/app.py`** (Streamlit 1.68.0). Hệ hai giai đoạn: B0 tìm biển → `crop_box()` → A4-res-sâu (hoặc A7-seed) phân loại.
+  - **Các tab:** Ảnh (chạy trên box thật của ảnh test và so với nhãn thật), Video, Camera realtime (OpenCV), Kết quả (bảng đọc từ `ket_qua.csv` và các hình).
+  - **Đã kiểm:** phần phân loại của demo trên 1630 ảnh cắt test cho acc 0,5933, trùng `src.evaluate` seed 0; A7-seed cho 0,634, trùng mục 7.1. Chạy thử trong trình duyệt, tab Ảnh và tab Kết quả không lỗi.
+  - **Chưa kiểm:** phần B0, video và camera. Trên máy không còn `best.pt` của B0, vì thư mục `results_v*` đã bị xoá. Dũng cần tải `runs_b/b0_s0/weights/best.pt` từ output notebook Kaggle về `data/b0/best.pt`.
+  - Demo chỉ minh hoạ. Hệ ghép chưa được chấm trên test, nên không có con số nào của hệ ghép trong báo cáo.
+- **Bản Word** `bao_cao/bao_cao.docx`, dựng bằng `bao_cao/tao_word.py` từ `bao_cao.md`:
+  - bìa có logo ĐHBK (lấy từ trang bìa của báo cáo mẫu, `bao_cao/hinh/logo_hust.png`);
+  - mục lục là trường TOC của Word; Times New Roman 13; mỗi chương một trang; số trang ở chân trang.
+  - Qua bước kiểm schema của skill docx.
+- **Slide** `bao_cao/slide.pptx`, 18 slide, dựng bằng `bao_cao/tao_slide.py`. Mọi số lấy từ báo cáo. Không có ảnh của dataset trong slide. Qua bước kiểm cấu trúc của skill pptx.
+- **Cài thêm** (PyPI, vào môi trường miniconda): `streamlit`, `python-docx`, `python-pptx`, `defusedxml`, `lxml`.
+- **Chưa làm:**
+  - Xem bằng mắt từng trang Word và từng slide. Máy không có LibreOffice, và Word không phản hồi lệnh xuất PDF, có lẽ đang chờ một hộp thoại.
+  - Commit nhánh `dung/bao-cao-word` (chờ Dũng đồng ý).
+
+**2026-12-06** (nhánh `dung/bao-cao-word`)
+- **Đã xem bằng mắt bản Word và slide.**
+  - **Cách làm:** Word và PowerPoint trên máy xuất PDF qua AppleScript. File đặt trong thư mục riêng của mỗi ứng dụng (`~/Library/Containers/com.microsoft.*/Data`), để ứng dụng không phải hỏi quyền đọc. PDF đổi sang ảnh bằng `pymupdf`.
+  - **Bản Word, lần xuất đầu (67 trang):**
+    - Bảng hẹp hơn lề, các cột chia đều nhau.
+    - Bảng sang trang không lặp dòng tiêu đề.
+    - Biểu đồ vuông chiếm gần hết một trang.
+    - Một trang trắng: đoạn ngắt trang, và sau đó là đoạn trống sau bảng, rơi đúng đầu trang.
+  - **Đã sửa trong `bao_cao/tao_word.py`:**
+    - Bảng rộng đủ 16 cm.
+    - Mỗi cột có bề rộng tối thiểu bằng từ dài nhất, nên không còn bẻ "Bậc" hay "342.056"; phần còn lại chia theo độ dài chữ.
+    - Dòng tiêu đề bảng lặp lại khi sang trang.
+    - Hình cao tối đa 14 cm.
+    - Chương mới dùng thuộc tính "bắt đầu trang mới" của tiêu đề, và bỏ đoạn trống ở cuối chương.
+  - **Bản Word sau khi sửa:** 61 trang, không trang trắng, mục lục có đủ số trang.
+  - **Slide, lần xuất đầu:** ô "1–4 cảnh" ở slide 2 bị chồng chữ; vài slide hình nhỏ, để trống nhiều; vài thẻ cao thừa. Đã sửa trong `bao_cao/tao_slide.py` và xem lại cả 18 slide: không còn chữ tràn hay chồng.
+  - Cả hai file qua bước kiểm schema của skill docx/pptx.
+- **Lưu PDF:** `bao_cao/bao_cao.pdf` (do Word xuất, mục lục đã cập nhật số trang) và `bao_cao/slide.pdf`. Đây là bản dựng từ `.docx`/`.pptx`: sửa nguồn thì phải xuất lại.
+- **Dọn file tạm:** đã xoá các bản `_kiem*`. Word không đóng tài liệu qua AppleScript, nên còn vài cửa sổ `_kiem*.docx` đang mở; đóng mà không lưu.
+- **Chưa làm:**
+  - Chạy thử phần B0, video, camera của demo (cần `data/b0/best.pt`).
+  - Commit nhánh `dung/bao-cao-word` (chờ Dũng đồng ý).
 
 **2026-11-09**
 - Nhận kết quả catalog: đã xem đủ 683/683 box (599 Đúng, 80 Không rõ, 4 Sai). Chi tiết ở mục G.
