@@ -1,6 +1,6 @@
 """A4: mạng trơn nông, mạng trơn sâu, mạng sâu có kết nối tắt (He và cộng sự 2016, slide ResNet).
 
-Kế hoạch: ke_hoach/nguoi_3_minh_quan_A3-A7.md, mục A4. Câu cần trả lời: mạng trơn sâu hơn có tệ hơn
+Báo cáo mục 4.6. Câu cần trả lời: mạng trơn sâu hơn có tệ hơn
 cả trên TRAIN không (suy biến, khác overfitting)? Kết nối tắt có sửa được không?
 
 Khung chung của cả ba bản (chỉ khác ở phần thân của mỗi tầng):
@@ -23,7 +23,7 @@ Ba bản:
 plain_nong và plain_sau chỉ khác độ sâu. plain_sau và res_sau chỉ khác kết nối tắt.
 Khởi tạo: mặc định của PyTorch cho cả ba (A5 mới thử He, Xavier).
 
-Phần làm thêm (2026-11-30, NHAT_KY mục 2026-11-30):
+Phần làm thêm (báo cáo mục 4.9):
 - A4 rất sâu: số block mỗi tầng (3, 4, 6, 3) như ResNet-34 (He 2016, Bảng 1), cùng 4 tầng 32–256 kênh.
   plain_rat_sau ("a4pr"): mỗi block là 2 conv_bn_relu, không tắt. res_rat_sau ("a4rr"): mỗi block là BasicBlock.
   Tổng 1 + 2·16 = 33 conv 3×3. Block đầu của tầng 2–4 có stride 2, các block sau stride 1.

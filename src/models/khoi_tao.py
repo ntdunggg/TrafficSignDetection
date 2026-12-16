@@ -1,4 +1,4 @@
-"""Khởi tạo trọng số cho A5 phần làm thêm (giáo trình 4.3, trang 58–62; NHAT_KY mục 2026-11-30).
+"""Khởi tạo trọng số cho A5 phần làm thêm (giáo trình 4.3, trang 58–62; báo cáo mục 4.9).
 
 Áp cho trọng số của mọi Conv2d và Linear. Bias của Linear đặt về 0 (conv của A4 không có bias).
 BatchNorm giữ mặc định (γ = 1, β = 0).

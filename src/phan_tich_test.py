@@ -1,4 +1,4 @@
-"""Thí nghiệm 3: phân tích lỗi của mạng đã chốt trên test (kế hoạch mục 2.5, NHAT_KY mục C6).
+"""Thí nghiệm 3: phân tích lỗi của mạng đã chốt trên test (báo cáo mục 7.4).
 
 Không dùng để chọn cấu hình: chỉ đọc lại dự đoán của các best.pt đã chấm test ở bước 2.4.
 Gộp 3 seed (cộng confusion matrix) để bớt nhiễu, rồi:
@@ -20,7 +20,7 @@ from src.evaluate import predict
 from src.models import get_model
 from src.utils import pick_device
 
-# Nhóm lấy theo mục C6 của NHAT_KY (id lớp đếm từ 0, theo du_lieu/classes.txt)
+# Nhóm lớp dễ nhầm (id lớp đếm từ 0, theo du_lieu/classes.txt)
 NHOM = {
     "Cấm rẽ, cấm quay đầu (vòng tròn đỏ, khác mũi tên)": [7, 17, 19, 32, 35, 36, 47, 49],
     "Cấm xe (vòng tròn đỏ, khác hình xe)": [14, 18, 20, 23, 29, 34],

@@ -1,7 +1,7 @@
 """Danh sách mạng của hướng A. Thêm mạng mới: tạo file trong src/models/ rồi thêm một dòng vào MODELS.
 
 Mỗi lớp mạng nhận (num_classes=52, size=64) và khởi tạo ngẫu nhiên.
-Không dùng trọng số đã học trước (AGENTS.md mục 2).
+Không dùng trọng số đã học trước.
 """
 from .a0_lenet import A0LeNet
 from .a1_vgg import A1VGG

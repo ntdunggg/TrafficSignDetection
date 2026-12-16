@@ -2,16 +2,16 @@
 
 Ví dụ (chạy từ gốc repo):
   python -m src.train --model a0 --epochs 1                       # chạy thử, không ghi ket_qua.csv
-  python -m src.train --model a0 --seed 0 --nguoi Dũng --thi-nghiem A0
+  python -m src.train --model a0 --seed 0 --ghi-ket-qua --thi-nghiem A0
 
-Mặc định = cấu hình nền của A0–A4 (ke_hoach/nguoi_1...): Adam, lr 1e-3, batch 128, 30 epoch,
+Mặc định = cấu hình nền của A0–A4: Adam, lr 1e-3, batch 128, 30 epoch,
 cross-entropy, không tăng cường dữ liệu, chọn epoch tốt nhất theo val macro-F1.
 
 Mỗi lần chạy ghi vào <out>/<name>/:
   config.json   toàn bộ tham số
   log.csv       mỗi epoch: train_loss, train_acc, val_loss, val_acc, val_macro_f1, lr, giây
   best.pt       trọng số ở epoch có val macro-F1 cao nhất (không commit vào git)
-Có --nguoi thì thêm một dòng vào ket_qua/ket_qua.csv.
+Có --ghi-ket-qua thì thêm một dòng vào ket_qua/ket_qua.csv.
 """
 import argparse
 import csv
@@ -41,7 +41,7 @@ def make_optimizer(name, params, lr, momentum, wd):
 
 
 def make_scheduler(name, opt, epochs):
-    """Lịch lr theo epoch (giáo trình 4.5). Minh Quân dùng ở A5."""
+    """Lịch lr theo epoch (giáo trình 4.5), dùng ở A5."""
     if name == "none":
         return None
     if name == "step":  # ×0,1 ở 50% và 75% số epoch
@@ -72,7 +72,7 @@ def main():
     ap.add_argument("--out", default="data/runs_a")
     ap.add_argument("--name", default=None, help="mặc định <model>_<opt>_lr<lr>[_wd<wd>][_<sched>][_aug<augment>]_s<seed>")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps hoặc cpu")
-    ap.add_argument("--nguoi", default=None, help="có thì ghi một dòng vào ket_qua/ket_qua.csv")
+    ap.add_argument("--ghi-ket-qua", action="store_true", help="ghi một dòng vào ket_qua/ket_qua.csv")
     ap.add_argument("--thi-nghiem", default="", help="ví dụ A0, A3, A5-opt")
     ap.add_argument("--ghi-chu", default="")
     ap.add_argument("--ket-qua", default="ket_qua/ket_qua.csv")
@@ -153,14 +153,14 @@ def main():
     print(f"Tốt nhất: epoch {best['epoch']}, val macro-F1 {best['f1']:.4f} (trên {m['so_lop']} lớp), "
           f"val acc {best['acc']:.4f}. Thời gian {minutes:.1f} phút. Kết quả ở {run_dir}")
 
-    if args.nguoi:
-        append_ket_qua(args.ket_qua, nguoi=args.nguoi, thi_nghiem=args.thi_nghiem, ban=name, seed=args.seed,
+    if args.ghi_ket_qua:
+        append_ket_qua(args.ket_qua, thi_nghiem=args.thi_nghiem, ban=name, seed=args.seed,
                        md5_nhan=info["md5_nhan"], so_tham_so=n_params, epoch=best["epoch"],
                        thoi_gian_phut=round(minutes, 1), val_chinh=round(best["f1"], 4),
                        ghi_chu=f"val acc {best['acc']:.4f}; {args.opt} lr {args.lr:g} wd {args.wd:g} {args.sched} "
                                f"aug {args.augment} init {args.init}; {device}. {args.ghi_chu}".strip())
     else:
-        print("Không có --nguoi nên không ghi ket_qua/ket_qua.csv (chạy thử).")
+        print("Không có --ghi-ket-qua nên không ghi ket_qua/ket_qua.csv (chạy thử).")
 
 
 if __name__ == "__main__":

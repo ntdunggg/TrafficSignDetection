@@ -1,9 +1,9 @@
 """Dựng manifest_random.csv cho Thí nghiệm 5 (bản R: chia ngẫu nhiên từng ảnh, như split gốc của archive).
 
-Kế hoạch: ke_hoach/nguoi_1_dung_du_lieu_va_A0-A2.md, mục "Bản ảnh cắt chia ngẫu nhiên cho Thí nghiệm 5".
+Báo cáo mục 7.3.
 - Test: ảnh trong archive/split_dataset/test_files.txt.
 - Train và val: ảnh trong train_files.txt. Lấy ngẫu nhiên 15% số ảnh làm val (seed 0, chia theo ảnh).
-  Cố ý giữ kiểu chia ngẫu nhiên này để thấy rò rỉ (NHAT_KY mục A1).
+  Cố ý giữ kiểu chia ngẫu nhiên này để thấy rò rỉ (báo cáo mục 3.3).
 - Bỏ 25 ảnh nhãn rỗng (du_lieu/splits/excluded_empty.txt). Thực tế split gốc không chứa ảnh nào trong 25 ảnh này.
 
 Không cắt lại ảnh: dùng đúng các ảnh cắt của data/vn_signs_crops (cùng nhãn đã sửa, cùng md5 nhãn với bản G),
@@ -44,7 +44,7 @@ def read_list(path):
 
 
 def neighbor_leak(stems_eval, stems_train):
-    """Số ảnh trong stems_eval có ảnh liền số (stem ± 1) nằm trong stems_train (cách đo ở NHAT_KY mục A1)."""
+    """Số ảnh trong stems_eval có ảnh liền số (stem ± 1) nằm trong stems_train (cách đo ở báo cáo mục 3.3)."""
     tr = {int(s) for s in stems_train}
     return sum(1 for s in stems_eval if int(s) - 1 in tr or int(s) + 1 in tr)
 

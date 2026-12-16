@@ -1,23 +1,23 @@
 """Đo thời gian 1 epoch B0 (YOLOv8s train từ đầu) trên GPU Kaggle. Chỉ đo, không dùng để đánh giá.
 
-Kế hoạch: ke_hoach/dung_lam_mot_minh.md, mục 1.5. Quy tắc quyết định (đặt trước khi đo):
+Quy tắc quyết định (đặt trước khi đo):
   - 100 epoch vừa trong một phiên Kaggle (dưới khoảng 10 giờ, giới hạn 12 giờ) thì làm B0 ở tuần 2.
   - Không vừa thì bỏ B0, ghi số đã đo làm lý do.
 
 Chạy trên Kaggle (notebook có GPU, bật Internet, Add Input dataset dngnguyntrng/vn-sign):
   Ô 1:  !pip install -q ultralytics==8.4.191
   Ô 2:  dán toàn bộ file này vào rồi chạy (hoặc !python do_thoi_gian_b0.py).
-Kết quả in ra cuối cùng và ghi vào /kaggle/working/b0_thoi_gian.json. Chép đoạn JSON đó về cho Dũng.
+Kết quả in ra cuối cùng và ghi vào /kaggle/working/b0_thoi_gian.json. Chép đoạn JSON đó về máy.
 
 Cấu hình giống lần chạy B0 thật, chỉ khác epochs=1:
   - model=yolov8s.yaml (khởi tạo ngẫu nhiên), pretrained=False. imgsz=960, fliplr=0.
-  - optimizer=SGD lr0=0.01 momentum=0.937, ghi cố định thay vì optimizer=auto (ke_hoach, mục 1.5).
+  - optimizer=SGD lr0=0.01 momentum=0.937, ghi cố định thay vì optimizer=auto.
   - batch=16 (mặc định của Ultralytics). nbs=64 nên gradient cộng dồn qua 4 batch mới cập nhật một lần.
   - close_mosaic=0: giữ mosaic trong epoch đo. Mặc định close_mosaic=10 sẽ tắt mosaic vì chỉ có 1 epoch,
-    làm epoch nhẹ hơn epoch thật (NHAT_KY, "Chạy thử 1 epoch", lưu ý 2). B0 thật giữ mặc định 10.
+    làm epoch nhẹ hơn epoch thật. B0 thật giữ mặc định 10.
   - Các tham số khác để mặc định (deterministic=True, workers=8, cache=False, amp=True, plots=True).
 
-Không tải trọng số có sẵn (AGENTS.md mục 2):
+Không tải trọng số có sẵn:
   Ultralytics 8.4.191 kiểm tra AMP bằng cách tải yolo26n.pt (utils/checks.py, hàm check_amp), dù không dùng
   để train. Script thay check_amp bằng hàm trả về True: AMP vẫn bật, không tải file .pt nào.
   Đây cũng là điều Ultralytics làm khi không có mạng (bỏ qua kiểm tra, giữ amp=True).
@@ -44,7 +44,7 @@ GIO_TOI_DA = 10     # quy tắc quyết định: 100 epoch phải dưới khoả
 
 
 def label_md5(labels_dir):
-    """md5 thư mục labels, bỏ qua file .cache (ke_hoach/00_chung.md, quy tắc 5)."""
+    """md5 thư mục labels, bỏ qua file .cache (giống label_md5 trong src/utils.py)."""
     h, root = hashlib.md5(), pathlib.Path(labels_dir)
     for p in sorted(root.rglob("*.txt")):
         h.update(p.relative_to(root).as_posix().encode())
@@ -57,7 +57,7 @@ assert torch.cuda.is_available(), "Notebook chưa bật GPU (Settings → Accele
 assert os.path.isfile(DATA), f"Không thấy {DATA}. Tìm lại: !find /kaggle/input -name data.yaml"
 
 md5 = label_md5(pathlib.Path(DATA).parent / "labels")
-print("md5 nhãn:", md5, "(khớp)" if md5 == MD5_NHAN else f"(KHÔNG khớp {MD5_NHAN}, báo Dũng)")
+print("md5 nhãn:", md5, "(khớp)" if md5 == MD5_NHAN else f"(KHÔNG khớp {MD5_NHAN})")
 
 trainer_mod.check_amp = lambda model: True  # không tải yolo26n.pt, xem docstring
 

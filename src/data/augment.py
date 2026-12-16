@@ -2,12 +2,12 @@
 
 Quy tắc:
 - Nhận và trả về tensor float 3×H×W, giá trị 0..1 (chưa chuẩn hoá).
-- KHÔNG lật ngang hay lật dọc: nhiều lớp chỉ khác nhau ở chiều trái/phải (NHAT_KY.md mục D1).
+- KHÔNG lật ngang hay lật dọc: nhiều lớp chỉ khác nhau ở chiều trái/phải.
 - Chỉ dùng cho train; val và test không tăng cường.
 - Ngẫu nhiên lấy từ bộ sinh số chung của torch, set_seed trong train.py cố định nó
   (DataLoader chạy num_workers=0 nên thứ tự gọi cố định, chạy lại cùng seed ra cùng ảnh).
 
-"a3" (giáo trình 4.8, kế hoạch A3 trong ke_hoach/nguoi_3_minh_quan_A3-A7.md):
+"a3" (giáo trình 4.8):
 - RandomAffine: xoay ±10°, dịch tối đa 10% cạnh ảnh mỗi chiều, co giãn 0,9–1,1.
   Mô phỏng biển chụp hơi nghiêng, lệch tâm box, xa gần khác nhau. Góc lộ ra sau khi xoay/dịch
   được tô đen (fill=0, mặc định của torchvision).

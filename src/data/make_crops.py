@@ -32,7 +32,7 @@ def crop_box(img, box, margin=MARGIN):
 
     - Vuông, tâm là tâm box: đổi kích thước về 64×64 sau này không làm méo biển.
     - Phần vượt ra ngoài ảnh được đệm bằng cách lặp lại pixel ở mép (edge padding).
-    Hệ hai giai đoạn B1 (Anh Đức) dùng lại đúng hàm này cho box do YOLO dự đoán.
+    Demo (demo/app.py) dùng lại đúng hàm này cho box do YOLO dự đoán.
     """
     W, H = img.size
     xc, yc, w, h = box
