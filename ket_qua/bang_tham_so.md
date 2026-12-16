@@ -2,14 +2,12 @@
 
 File này tính tay, cho từng lớp của mỗi mạng: kích thước đầu ra, số tham số, receptive field. Mọi con số đã kiểm lại bằng `python -m src.summary --model <tên>` (A0, A1 ngày 2026-11-19, A2 ngày 2026-11-20, khớp hết). Riêng receptive field thì `src.summary` không in, chỉ tính tay.
 
-Dùng cho phần "bảng tham số" của báo cáo (`ke_hoach/dung_lam_mot_minh.md`, tuần 3), và để trả lời khi cô hỏi.
-
 ## 0. Số liệu đầu vào lấy từ đâu
 
 | Số | Lấy từ | Vì sao |
 |---|---|---|
 | 3 kênh | Ảnh màu RGB | Màu sắc phân biệt được biển cấm (đỏ), biển hiệu lệnh (xanh), biển nguy hiểm (vàng) |
-| 64×64 | `size=64` trong `src/data/dataset.py` | Mọi ảnh cắt được đổi về 64×64 lúc nạp. 78,1% box có cạnh dài ≤ 64 px (NHAT_KY mục E) |
+| 64×64 | `size=64` trong `src/data/dataset.py` | Mọi ảnh cắt được đổi về 64×64 lúc nạp. 78,1% box có cạnh dài ≤ 64 px |
 | 52 lớp | `du_lieu/classes.txt` | Số loại biển, cũng là số đầu ra của lớp cuối |
 | F, P, S, số kênh của từng lớp | Dòng khai báo trong `src/models/a0_lenet.py`, `a1_vgg.py` | Tham số không ghi thì lấy mặc định của PyTorch: `Conv2d` có S = 1, P = 0; `MaxPool2d(k)` có stride = k |
 
@@ -161,7 +159,7 @@ Chỉ chèn `Dropout(p=0,5)` giữa ReLU sau FC 8192→256 và FC 256→52 (`src
 - **Lúc train** (`model.train()`): mỗi lượt, mỗi phần tử trong vector 256 bị đặt về 0 với xác suất p = 0,5. Phần còn lại nhân 1/(1 − p) = 2, để kỳ vọng đầu ra không đổi. PyTorch làm kiểu này (inverted dropout).
 - **Lúc suy diễn** (`model.eval()`): Dropout trả lại nguyên đầu vào. Nhờ đã nhân 2 lúc train, không cần nhân lại 0,5 lúc suy diễn.
 - **Vì sao đặt ở đây:** FC 8192→256 chiếm 87,5% tham số (mục 3), là chỗ dễ học thuộc train nhất. Dropout làm FC cuối không dựa được vào một vài nơ-ron cố định (Srivastava và cộng sự 2014; giáo trình 4.7).
-- **Hệ quả khi đọc log:** `train_acc` trong `log.csv` đo lúc dropout đang bật, nên thấp hơn độ chính xác thật trên train. Muốn so khoảng cách train và val thì chấm lại bằng `python -m src.evaluate --split train` (`NHAT_KY.md`, mục 2026-11-20, A3).
+- **Hệ quả khi đọc log:** `train_acc` trong `log.csv` đo lúc dropout đang bật, nên thấp hơn độ chính xác thật trên train. Muốn so khoảng cách train và val thì chấm lại bằng `python -m src.evaluate --split train`.
 
 ## 4c. A4: mạng trơn nông, trơn sâu, sâu có kết nối tắt
 

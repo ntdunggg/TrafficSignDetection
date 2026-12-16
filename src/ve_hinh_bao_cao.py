@@ -110,7 +110,7 @@ def hinh_test(rows):
 
 
 def hinh_tn5():
-    """Thí nghiệm 5, số lấy từ NHAT_KY mục 2026-11-23 (macro-F1 trên lớp chung: val 35, test 41)."""
+    """Thí nghiệm 5, số lấy từ báo cáo mục 7.3, tính từ ket_qua.csv (macro-F1 trên lớp chung: val 35, test 41)."""
     so = {"G: chia theo nhóm frame": ([0.6044, 0.4667], [0.0141, 0.0408]),
           "R: chia ngẫu nhiên từng ảnh": ([0.9503, 0.9628], [0.0162, 0.0056])}
     fig, ax = plt.subplots(figsize=(6.2, 3.6))

@@ -3,7 +3,7 @@
 Dùng: python -m src.summary --model a0 [--size 64]
 
 Receptive field không in ở đây: tự tính tay bằng r_ra = r_vào + (k − 1) × j_vào, j_ra = j_vào × s
-(ke_hoach/nguoi_1...), vì đó là câu hỏi phải tự trả lời được.
+(báo cáo Phụ lục A).
 """
 import argparse
 

@@ -31,7 +31,7 @@ class CropDataset(Dataset):
     split:    "train", "val" hoặc "test".
     size:     cạnh ảnh đưa vào mạng (mặc định 64).
     augment:  hàm nhận tensor float 3×size×size (giá trị 0..1) và trả về tensor cùng cỡ, hoặc None.
-              Chỉ truyền cho train. Không được lật ngang (AGENTS.md mục 2).
+              Chỉ truyền cho train. Không được lật ngang.
     mean, std: chuẩn hoá sau augment. None thì đọc từ du_lieu/crops_info.json.
     """
 

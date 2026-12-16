@@ -10,11 +10,11 @@ Mất khoảng 1,7 giờ mỗi seed trên T4 (seed 0 chạy 2026-11-23: 60,7 gi�
   b0_ket_qua_s<seed>.json   số liệu tóm tắt: mAP val và test, AP từng lớp trên test, thời gian, md5 nhãn
                             (lần chạy seed 0 ngày 2026-11-23 dùng tên cũ b0_ket_qua.json)
 
-Cấu hình (giống lần đo thời gian, ke_hoach/dung_lam_mot_minh.md mục 1.5, chỉ khác epochs và close_mosaic):
+Cấu hình (giống lần đo thời gian ở do_thoi_gian_b0.py, chỉ khác epochs và close_mosaic):
   - model=yolov8s.yaml (khởi tạo ngẫu nhiên), pretrained=False. imgsz=960, fliplr=0.
   - optimizer=SGD lr0=0.01 momentum=0.937 (cố định, không để auto). batch=16, nbs=64.
   - epochs=100, close_mosaic=10 (mặc định), seed=SEED. Các tham số khác mặc định của Ultralytics 8.4.191.
-  - Thay check_amp để không tải yolo26n.pt (AGENTS.md mục 2; NHAT_KY mục 2026-11-22).
+  - Thay check_amp để không tải yolo26n.pt (không dùng trọng số đã học trước; báo cáo mục 4.10).
 Chép dữ liệu từ /kaggle/input sang /tmp trước khi train: lần đo thời gian, Ultralytics cảnh báo đọc ảnh chậm
 từ /kaggle/input. Kiểm md5 nhãn ở cả bản gốc và bản chép.
 Chấm test: một lần, bằng best.pt (epoch có mAP50-95 val cao nhất), split=test. mAP tính trên các lớp có ở test (41).
@@ -49,7 +49,7 @@ MD5_NHAN = "80a393b981121f57e7080674c2750722"
 
 
 def label_md5(labels_dir):
-    """md5 thư mục labels, bỏ qua file .cache (ke_hoach/00_chung.md, quy tắc 5)."""
+    """md5 thư mục labels, bỏ qua file .cache (giống label_md5 trong src/utils.py)."""
     h, root = hashlib.md5(), pathlib.Path(labels_dir)
     for p in sorted(root.rglob("*.txt")):
         h.update(p.relative_to(root).as_posix().encode())
@@ -68,7 +68,7 @@ if DEVICE != "mps":
     assert torch.cuda.is_available(), "Notebook chưa bật GPU (Settings → Accelerator)"
 
 md5_goc = label_md5(os.path.join(DATA_IN, "labels"))
-assert md5_goc == MD5_NHAN, f"md5 nhãn {md5_goc} khác {MD5_NHAN}: báo Dũng, không train"
+assert md5_goc == MD5_NHAN, f"md5 nhãn {md5_goc} khác {MD5_NHAN}: nhãn khác phiên bản đã dùng, không train"
 if not os.path.isdir(LOCAL):
     t = time.time()
     shutil.copytree(DATA_IN, LOCAL, ignore=shutil.ignore_patterns("*.cache"))

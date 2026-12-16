@@ -10,7 +10,7 @@ Cách làm:
 - AUROC của MSP khi dùng nó để tách biển thật với nền (Hendrycks & Gimpel 2017, arXiv 1610.02136):
   0,5 là không tách được, 1 là tách hoàn hảo.
 Không ghi ảnh vào repo. --xem ghi một ảnh ghép 60 vùng nền đầu tiên để kiểm bằng mắt (đặt đường dẫn ngoài git).
-Lưu ý: dataset có thể sót nhãn (NHAT_KY mục B4), nên một số vùng "nền" có thể chứa biển chưa gán nhãn.
+Lưu ý: dataset có thể sót nhãn, nên một số vùng "nền" có thể chứa biển chưa gán nhãn.
 
 Dùng: python -m src.ood_nen --runs data/runs_a/<run1> ... [--n 500] [--xem <file.jpg>]
 """

@@ -146,6 +146,8 @@ def bang(doc, dong):
     rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c) for c in r if c)]
     n = max(len(r) for r in rows)
     rows = [r + [""] * (n - len(r)) for r in rows]
+    if doc.paragraphs:  # đoạn dẫn ngay trước bảng đi cùng trang với bảng
+        doc.paragraphs[-1].paragraph_format.keep_with_next = True
     t = doc.add_table(rows=len(rows), cols=n)
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -209,37 +211,66 @@ def hinh(doc, duong):
 
 
 # ------------------------------------------------------------------ bìa
-def bia(doc, ten_de_tai):
-    for chu, co, dam in (("ĐẠI HỌC BÁCH KHOA HÀ NỘI", 16, True), ("TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG", 13, True)):
-        doan(doc, chu, co=co, can=WD_ALIGN_PARAGRAPH.CENTER, dam=dam, sau=2)
+def bang_md(khoi):
+    """Các dòng của một bảng Markdown → list các hàng (bỏ dòng kẻ ---)."""
+    hang = [[c.strip() for c in d.strip().strip("|").split("|")] for d in khoi.strip().split("\n") if d.strip().startswith("|")]
+    return [h for h in hang if not all(re.fullmatch(r":?-{2,}:?", c) for c in h if c)]
+
+
+def bia(doc, ten_de_tai, thong_tin, thanh_vien):
+    """Bìa theo mẫu báo cáo bài tập lớn của trường (bố cục theo bìa mẫu của lớp).
+
+    thong_tin: dict Môn, Mã học phần, Mã lớp, Giảng viên hướng dẫn, Nhóm sinh viên thực hiện (đọc từ bao_cao.md).
+    thanh_vien: list (STT, Họ và tên, MSSV).
+    """
+    for chu in ("ĐẠI HỌC BÁCH KHOA HÀ NỘI", "TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG"):
+        doan(doc, chu, co=14, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True, sau=0)
+    doan(doc, "———————— * ————————", co=11, can=WD_ALIGN_PARAGRAPH.CENTER, sau=12)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(24)
-    p.add_run().add_picture(LOGO, width=Cm(3.4))
-    p = doc.add_paragraph()
-    ke_duoi(p)
-    p.paragraph_format.space_after = Pt(18)
-    doan(doc, "BÁO CÁO BÀI TẬP LỚN", co=16, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True, sau=6)
-    doan(doc, "Đề tài", co=15, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True, sau=4)
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run(ten_de_tai)
-    dat_font(r, co=20)
-    r.bold = True
-    r.font.color.rgb = DO
-    p.paragraph_format.space_after = Pt(36)
-    for nhan, gia_tri in (("Môn học", "Học sâu (IT4653)"), ("Giảng viên hướng dẫn", ""), ("Lớp", ""),
-                          ("Sinh viên thực hiện", ""), ("MSSV", "")):
+    p.add_run().add_picture(LOGO, width=Cm(3.2))
+    p.paragraph_format.space_after = Pt(20)
+    doan(doc, "BÁO CÁO BÀI TẬP LỚN", co=20, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True, sau=4)
+    doan(doc, "Môn: " + thong_tin["Môn"], co=17, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True, sau=12)
+    doan(doc, "Đề tài: " + ten_de_tai, co=17, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True, sau=16)
+    for nhan in ("Giảng viên hướng dẫn", "Mã học phần", "Mã lớp", "Nhóm sinh viên thực hiện"):
         p = doc.add_paragraph()
-        p.paragraph_format.left_indent = Cm(2.5)
-        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.left_indent = Cm(1.5)
+        p.paragraph_format.space_after = Pt(3)
         r = p.add_run(nhan + ": ")
-        dat_font(r, co=14)
+        dat_font(r, co=CO)
         r.bold = True
-        r = p.add_run(gia_tri or "...................................................")
-        dat_font(r, co=14)
-    p = doan(doc, "Hà Nội, tháng 12/2026", co=14, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True)
-    p.paragraph_format.space_before = Pt(70)
+        dat_font(p.add_run(thong_tin.get(nhan, "")), co=CO)
+    t = doc.add_table(rows=len(thanh_vien), cols=3)
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.autofit = False
+    for i, hang in enumerate(thanh_vien):
+        for j, (v, w) in enumerate(zip(hang, (2.4, 6.4, 4.2))):
+            c = t.cell(i, j)
+            c.width = Cm(w)
+            p = c.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_after = Pt(0)
+            them_chu(p, v, CO, dam=(i == 0))
+    # khung ngoài và một đường dưới dòng tiêu đề, như bìa mẫu
+    tblpr = t._tbl.tblPr
+    bd = OxmlElement("w:tblBorders")
+    for canh in ("top", "left", "bottom", "right"):
+        e = OxmlElement(f"w:{canh}")
+        for k, v in (("w:val", "single"), ("w:sz", "6"), ("w:space", "0"), ("w:color", "000000")):
+            e.set(qn(k), v)
+        bd.append(e)
+    tblpr.append(bd)
+    for c in t.rows[0].cells:
+        tcpr = c._element.get_or_add_tcPr()
+        b = OxmlElement("w:tcBorders")
+        e = OxmlElement("w:bottom")
+        for k, v in (("w:val", "single"), ("w:sz", "6"), ("w:space", "0"), ("w:color", "000000")):
+            e.set(qn(k), v)
+        b.append(e)
+        tcpr.append(b)
+    p = doan(doc, "Hà Nội – 12/2026", co=14, can=WD_ALIGN_PARAGRAPH.CENTER, dam=True, nghieng=True)
+    p.paragraph_format.space_before = Pt(36)
 
 
 # ------------------------------------------------------------------ chính
@@ -248,7 +279,10 @@ def main():
     ten = re.search(r"^# (.+)$", md, flags=re.M).group(1)
     # bỏ phần đầu của bản Markdown (tiêu đề, bảng mã nguồn, mục lục Markdown): bản Word có bìa và mục lục riêng
     quy_uoc = md[md.index("**Quy ước số liệu.**"):md.index("---", md.index("**Quy ước số liệu.**"))]
-    than = md[md.index("## Thông tin sinh viên"):]
+    bang_dau = re.findall(r"(?:^\|.*\|\n)+", md[:md.index("## Tóm tắt")], flags=re.M)
+    thong_tin = {h[0]: h[1] for h in bang_md(bang_dau[0]) if h[0]}
+    thanh_vien = bang_md(bang_dau[1])
+    than = md[md.index("## Tóm tắt"):]
     ml0 = than.index("## Mục lục")
     ml1 = than.index("\n## ", ml0 + 5)
     than = than[:ml0] + than[ml1 + 1:]
@@ -271,7 +305,7 @@ def main():
         k.paragraph_format.space_before, k.paragraph_format.space_after = Pt(truoc), Pt(sau)
         k.paragraph_format.keep_with_next = True
 
-    bia(doc, ten)
+    bia(doc, ten, thong_tin, thanh_vien)
     # các trang sau bìa có số trang
     sec2 = doc.add_section(WD_SECTION.NEW_PAGE)
     sec2.footer.is_linked_to_previous = False

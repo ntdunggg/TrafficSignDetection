@@ -4,7 +4,7 @@ Dùng (chạy từ gốc repo):
   python -m src.evaluate --run data/runs_a/<tên lần chạy> --split val
   python -m src.evaluate --run data/runs_a/<tên lần chạy> --split test --cham-test
 
-Test chỉ chấm một lần cho cấu hình đã chốt, nên phải thêm --cham-test (AGENTS.md mục 2).
+Test chỉ chấm một lần cho cấu hình đã chốt, nên phải thêm --cham-test.
 Kết quả ghi vào <run>/danh_gia_<split>/.
 """
 import argparse

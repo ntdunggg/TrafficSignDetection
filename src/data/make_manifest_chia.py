@@ -1,6 +1,6 @@
 """Dựng cách chia tập khác (seed chia khác 0) để đo điểm dao động bao nhiêu theo cách chia (làm thêm 2026-11-30).
 
-NHAT_KY mục A1b ghi: chỉ 59–74% ảnh giữ nguyên tập khi đổi seed chia, nên điểm test phụ thuộc vào một cách chia
+Khi đổi seed chia (đo với 5 seed), chỉ 59–74% ảnh giữ nguyên tập khi đổi seed chia, nên điểm test phụ thuộc vào một cách chia
 cụ thể. Mục đó đề xuất "train cấu hình chính trên 2–3 split với seed khác nhau". Script này dựng các split đó.
 
 Cách làm: đúng thuật toán gán nhóm của du_lieu/scripts/make_split.py (hàm assign: simulated annealing,

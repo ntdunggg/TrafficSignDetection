@@ -1,34 +1,28 @@
 # Nhận diện biển báo giao thông Việt Nam bằng mạng tích chập tự xây
 
-**Bài tập lớn môn Học sâu (IT4653), Đại học Bách khoa Hà Nội**
+**Báo cáo bài tập lớn môn Học sâu và ứng dụng, Đại học Bách khoa Hà Nội**
 
 | | |
 |---|---|
-| Mã nguồn | repo này, nhánh `main` |
-| Ngày | 2026-12-03 (bản nháp 3, sắp xếp theo khung báo cáo môn học) |
+| Môn | Học sâu và ứng dụng |
+| Mã học phần | IT4653 |
+| Mã lớp | 172901 |
+| Giảng viên hướng dẫn | Nguyễn Thị Kim Anh |
+| Nhóm sinh viên thực hiện | Nhóm 15 |
 
-Báo cáo ghép từ sổ [`NHAT_KY.md`](../NHAT_KY.md) và bảng [`ket_qua/ket_qua.csv`](../ket_qua/ket_qua.csv). Mỗi con số trong báo cáo đều có ở hai file đó; chỗ nào lấy từ đâu đã ghi kèm. Bảng tính tay đầy đủ của từng mạng ở [`ket_qua/bang_tham_so.md`](../ket_qua/bang_tham_so.md).
+| STT | Họ và tên | MSSV |
+|---|---|---|
+| 1 | Nguyễn Trọng Dũng | 20235054 |
+| 2 | Phan Anh Đức | 20235047 |
+| 3 | Trần Minh Quân | 20235201 |
+| 4 | Trần Sỹ Nguyên | 20235181 |
+
+Mọi con số trong báo cáo lấy từ bảng [`ket_qua/ket_qua.csv`](../ket_qua/ket_qua.csv) (mỗi lần chạy một dòng) và các file khác trong `ket_qua/`; chỗ nào lấy từ đâu đã ghi kèm. Bảng tính tay đầy đủ của từng mạng ở [`ket_qua/bang_tham_so.md`](../ket_qua/bang_tham_so.md).
 
 **Quy ước số liệu.**
 - Mỗi cấu hình chạy 3 seed (0, 1, 2). Báo cáo trung bình ± độ lệch chuẩn mẫu (chia n − 1).
-- **Val có 35 lớp, test có 41 lớp** (mục 2.3 giải thích vì sao). Mọi macro-F1 và mAP đều tính trên các lớp có mặt trong tập đó, trừ khi ghi khác.
+- **Val có 35 lớp, test có 41 lớp** (mục 3.3 giải thích vì sao). Mọi macro-F1 và mAP đều tính trên các lớp có mặt trong tập đó, trừ khi ghi khác.
 - Dấu thập phân là dấu phẩy.
-
----
-
-## Thông tin sinh viên
-
-| | |
-|---|---|
-| Môn học | Học sâu (IT4653) |
-| Tên đề tài | Nhận diện biển báo giao thông Việt Nam bằng mạng tích chập tự xây |
-| Giảng viên hướng dẫn | |
-| Lớp | |
-| Ngày nộp | |
-
-| STT | Họ và tên | MSSV | Công việc phụ trách | Đánh giá |
-|---|---|---|---|---|
-| 1 | | | | |
 
 ---
 
@@ -47,6 +41,17 @@ Ba kết quả chính:
    - Mạng trơn 33 conv có suy biến: khớp train kém hơn mạng trơn 9 conv. Kết nối tắt bỏ được suy biến này.
    - Đổi cách chia tập thì test macro-F1 vẫn ở khoảng 0,50–0,52.
 3. **Cái khó nằm ở dữ liệu.** Nhiều lớp chỉ có 1–4 cảnh quay ở train. Khi cảnh test khác cảnh train, recall rơi về gần 0: lớp chỉ có 1 cảnh ở test có recall trung bình 0,42, lớp có từ 2 cảnh trở lên đạt 0,82. Cỡ ảnh cắt không giải thích được lỗi. Một bộ phát hiện khác hẳn (YOLOv8s train từ đầu, test mAP50-95 **0,343 ± 0,034**) kém ở đúng những lớp mà mạng phân loại kém: tương quan từng lớp là 0,80.
+
+### Phân công và mức đóng góp
+
+Phân công công việc và đánh giá của nhóm về kết quả thực hiện của từng thành viên (tổng đóng góp 100%).
+
+| Thành viên | Vai trò | Công việc chính | Đóng góp |
+|---|---|---|---|
+| Nguyễn Trọng Dũng | Trưởng nhóm; dữ liệu, tổng hợp | Làm sạch nhãn, chia tập theo nhóm frame, cắt ảnh; khung code; A0–A2 và bảng tham số; chấm test, Thí nghiệm 5; báo cáo, slide, demo | 28% |
+| Phan Anh Đức | Ensemble, đánh giá | A7 ensemble; phân tích lỗi trên test; ảnh ngoài phân phối; trả lời H1–H4 | 24% |
+| Trần Minh Quân | Huấn luyện, chống overfitting | A3 dropout, tăng cường dữ liệu; A4 kết nối tắt; khởi tạo trọng số, hàm kích hoạt | 24% |
+| Trần Sỹ Nguyên | Hướng B: YOLO | B0 YOLOv8s trên Kaggle; A5 optimizer, lịch lr; mạng 33 conv, đổi cách chia tập | 24% |
 
 ---
 
@@ -137,7 +142,7 @@ A6 (tinh chỉnh ResNet-18 đã học trên ImageNet) đã bỏ, vì cô không 
 
 1. **Không dùng mạng hoặc trọng số đã học trước.** Không file `.pt` có sẵn, không `pretrained=True`. Ultralytics 8.4.191 tự tải `yolo26n.pt` để kiểm tra AMP trước khi train; nhóm thay hàm `check_amp` để không tải file đó (mục 4.10).
 2. **Không lật ảnh.** Nhiều lớp chỉ khác nhau ở chiều trái/phải (cấm rẽ trái / cấm rẽ phải, ngoặt trái / ngoặt phải). Lật ảnh mà giữ nhãn sẽ tạo mẫu sai. YOLO đặt `fliplr=0` (mặc định của Ultralytics là 0,5).
-3. **Chọn trên val, test chỉ chấm một lần** cho cấu hình đã chốt. Danh sách chấm test được chốt và ghi vào sổ trước khi chấm (NHAT_KY, mục 2026-11-23, bước 2.4).
+3. **Chọn trên val, test chỉ chấm một lần** cho cấu hình đã chốt. Danh sách cấu hình chấm test được chốt và ghi lại trước khi chấm.
 4. **Mỗi cấu hình 3 seed**, đổi một yếu tố mỗi lần.
 5. **Quy tắc chọn:** trung bình val macro-F1 cao nhất. Nếu chênh lệch nhỏ hơn độ lệch chuẩn thì coi là hoà, chọn bản có độ lệch chuẩn nhỏ hơn.
 6. **Ghi phiên bản nhãn:** md5 thư mục nhãn `80a393b981121f57e7080674c2750722` giống nhau ở mọi lần chạy.
@@ -167,15 +172,15 @@ A6 (tinh chỉnh ResNet-18 đã học trên ImageNet) đã bỏ, vì cô không 
 
 ### 3.2. Làm sạch nhãn
 
-| Việc | Chi tiết | Mục trong sổ |
-|---|---|---|
-| Loại 25 ảnh nhãn rỗng | Một số ảnh có biển nhỏ chưa gán nhãn, nên không dùng làm ảnh nền | A3 |
-| Xoá 2 box chồng khít khác lớp | Ảnh 1965, 2095: cùng một biển gán hai lớp. Giữ lớp 23 | B1 |
-| Sửa 1 box vượt khung ảnh | Ảnh 0248 | B2 |
-| Xoay lại 39 ảnh 1319–1357 | Ảnh dọc 540×960 bị xoay 90° cả khung, không có thẻ EXIF. Xoay ảnh và đổi toạ độ box theo `x' = y, y' = 1 − x, w' = h, h' = w`, vẽ lại box để kiểm | C4 |
-| Xem bằng mắt 683 box qua catalog | 599 đúng, 80 không rõ (giữ nhãn), 4 sai | G |
-| Xoá 3 box lớp 16 bị đánh Sai, chuyển box 1193#2 từ lớp 28 sang lớp 30 | Box 1193#2 là biển "chỉ xe tải". Vì box này là box lớp 28 duy nhất ở test, lớp 28 thành không đánh giá được | C4, C5 |
-| Đặt tên lớp tiếng Việt | | C2 |
+| Việc | Chi tiết |
+|---|---|
+| Loại 25 ảnh nhãn rỗng | Một số ảnh có biển nhỏ chưa gán nhãn, nên không dùng làm ảnh nền |
+| Xoá 2 box chồng khít khác lớp | Ảnh 1965, 2095: cùng một biển gán hai lớp. Giữ lớp 23 |
+| Sửa 1 box vượt khung ảnh | Ảnh 0248 |
+| Xoay lại 39 ảnh 1319–1357 | Ảnh dọc 540×960 bị xoay 90° cả khung, không có thẻ EXIF. Xoay ảnh và đổi toạ độ box theo `x' = y, y' = 1 − x, w' = h, h' = w`, vẽ lại box để kiểm |
+| Xem bằng mắt 683 box qua catalog | 599 đúng, 80 không rõ (giữ nhãn), 4 sai |
+| Xoá 3 box lớp 16 bị đánh Sai, chuyển box 1193#2 từ lớp 28 sang lớp 30 | Box 1193#2 là biển "chỉ xe tải". Vì box này là box lớp 28 duy nhất ở test, lớp 28 thành không đánh giá được |
+| Đặt tên lớp tiếng Việt | |
 
 ### 3.3. Chia theo nhóm frame
 
@@ -372,7 +377,7 @@ Xuất phát từ A2 (A3-0 chính là A2). Ba bản, mỗi bản đổi một y�
 - **Khoảng cách train và val giảm ít hơn log cho thấy.** Theo log, A3-da giảm từ 0,227 xuống 0,095. Đo sạch thì chỉ từ 0,228 xuống 0,185. Cả 4 bản vẫn gần như thuộc lòng train (train acc sạch ≥ 0,978): overfitting giảm nhưng chưa hết.
 - **A3-da chưa học xong ở 30 epoch:** epoch tốt nhất 28–29 ở cả 3 seed, train loss e30 còn 0,25–0,40, val loss còn đang giảm. Đây là thiếu khớp vì số epoch cố định, chưa chứng minh được ghép cả hai thì tệ hơn.
 
-**Chọn A3-a làm nền cho A4.** Theo quy tắc, A3-a và A3-d hoà (chênh 0,031 < độ lệch chuẩn 0,036), lẽ ra chọn A3-d. Dũng chọn A3-a vì:
+**Chọn A3-a làm nền cho A4.** Theo quy tắc, A3-a và A3-d hoà (chênh 0,031 < độ lệch chuẩn 0,036), lẽ ra chọn A3-d. Nhóm chọn A3-a vì:
 1. A3-a hơn ở từng seed: 0,6558 / 0,6683 / 0,7234 so với 0,6504 / 0,6442 / 0,6592. Ghép 9 cặp seed thì A3-a thắng 8.
 2. Tăng cường gắn với dữ liệu, dùng được cho mọi mạng. Dropout gắn với lớp FC 8192→256 của A2, mà A4 bỏ lớp này.
 
@@ -510,7 +515,7 @@ Phần này làm ngày 2026-11-30, sau khi đã chấm test cho cấu hình ch�
   - Mọi bản xuất phát từ A4-res-sâu và chỉ đổi một yếu tố.
   - Phần khởi tạo, hàm kích hoạt và mạng rất sâu **chỉ báo trên val**. Bản nào thắng trên val cũng không thay cấu hình đã chốt. Lý do: nếu đổi bây giờ thì việc chọn đã diễn ra sau khi thấy test.
   - Phần đổi cách chia chấm test của chính mỗi cách chia mới, một lần. Kết quả đó không dùng để chọn gì.
-- Các dự đoán ghi trước ở `NHAT_KY.md`, mục 2026-11-30. Kết quả ở mục 2026-12-01.
+- Dự đoán cho từng phần được ghi lại trước khi chạy, rồi đối chiếu với kết quả ở dưới.
 
 **Khởi tạo** (`src/models/khoi_tao.py`; giáo trình 4.3, trang 58–62). Bốn cách, áp cho mọi conv và FC:
 - mặc định của PyTorch, `kaiming_uniform_(a=√5)`, tức var(w) = 1/(3·N_in);
@@ -686,7 +691,6 @@ Riêng B0 chạy trên Kaggle: dán `src/yolo/b0_train.py` vào notebook rồi c
 ├── du_lieu/               script chia tập, danh sách chia, log, mean/std
 ├── ket_qua/               ket_qua.csv (mỗi lần chạy một dòng), bảng tham số, số liệu B0
 ├── bao_cao/               báo cáo và hình
-├── NHAT_KY.md             sổ ghi mọi quyết định và kết quả, theo ngày
 └── data/                  ảnh, ảnh cắt, trọng số (không đưa vào git)
 ```
 
@@ -891,7 +895,7 @@ Cắt ngẫu nhiên 500 vùng vuông từ ảnh test, không chạm box nào, c�
 
 ### H2. Phân đoạn trước rồi phân loại, hay ngược lại, thì sao?
 
-Không có số liệu của một hệ hai giai đoạn hoàn chỉnh (B1 đã bị cắt khỏi kế hoạch). Phần dưới là lý thuyết (giáo trình 6.3–6.4) cộng các số đã đo được.
+Không có số liệu của một hệ hai giai đoạn hoàn chỉnh (nhóm không làm hệ B1). Phần dưới là lý thuyết (giáo trình 6.3–6.4) cộng các số đã đo được.
 
 **Lý thuyết.**
 - Hai giai đoạn (R-CNN, Fast R-CNN, Faster R-CNN): đề xuất vùng trước, rồi phân loại từng vùng. Một giai đoạn (YOLO, SSD): định vị và phân loại trong một lần chạy, thường nhanh hơn nhưng có thể kém chính xác hơn; YOLOv1 khó với vật nhỏ, YOLOv3 sửa bằng dự đoán ở nhiều tỉ lệ.
@@ -1194,7 +1198,7 @@ Chép từ `ket_qua/bang_tham_so.md`. Mọi số tham số đã kiểm bằng `p
 | Số | Lấy từ | Vì sao |
 |---|---|---|
 | 3 kênh | Ảnh màu RGB | Màu sắc phân biệt được biển cấm (đỏ), biển hiệu lệnh (xanh), biển nguy hiểm (vàng) |
-| 64×64 | `size=64` trong `src/data/dataset.py` | Mọi ảnh cắt được đổi về 64×64 lúc nạp. 78,1% box có cạnh dài ≤ 64 px (NHAT_KY mục E) |
+| 64×64 | `size=64` trong `src/data/dataset.py` | Mọi ảnh cắt được đổi về 64×64 lúc nạp. 78,1% box có cạnh dài ≤ 64 px |
 | 52 lớp | `du_lieu/classes.txt` | Số loại biển, cũng là số đầu ra của lớp cuối |
 | F, P, S, số kênh của từng lớp | Dòng khai báo trong `src/models/a0_lenet.py`, `a1_vgg.py` | Tham số không ghi thì lấy mặc định của PyTorch: `Conv2d` có S = 1, P = 0; `MaxPool2d(k)` có stride = k |
 
@@ -1346,7 +1350,7 @@ Chỉ chèn `Dropout(p=0,5)` giữa ReLU sau FC 8192→256 và FC 256→52 (`src
 - **Lúc train** (`model.train()`): mỗi lượt, mỗi phần tử trong vector 256 bị đặt về 0 với xác suất p = 0,5. Phần còn lại nhân 1/(1 − p) = 2, để kỳ vọng đầu ra không đổi. PyTorch làm kiểu này (inverted dropout).
 - **Lúc suy diễn** (`model.eval()`): Dropout trả lại nguyên đầu vào. Nhờ đã nhân 2 lúc train, không cần nhân lại 0,5 lúc suy diễn.
 - **Vì sao đặt ở đây:** FC 8192→256 chiếm 87,5% tham số (mục 3), là chỗ dễ học thuộc train nhất. Dropout làm FC cuối không dựa được vào một vài nơ-ron cố định (Srivastava và cộng sự 2014; giáo trình 4.7).
-- **Hệ quả khi đọc log:** `train_acc` trong `log.csv` đo lúc dropout đang bật, nên thấp hơn độ chính xác thật trên train. Muốn so khoảng cách train và val thì chấm lại bằng `python -m src.evaluate --split train` (`NHAT_KY.md`, mục 2026-11-20, A3).
+- **Hệ quả khi đọc log:** `train_acc` trong `log.csv` đo lúc dropout đang bật, nên thấp hơn độ chính xác thật trên train. Muốn so khoảng cách train và val thì chấm lại bằng `python -m src.evaluate --split train`.
 
 ### A.4c. A4: mạng trơn nông, trơn sâu, sâu có kết nối tắt
 
@@ -1444,7 +1448,7 @@ Lệnh A0, A1 đã chạy ngày 2026-11-19, lệnh A2 và A3-d chạy ngày 2026
 
 | Nội dung | Ở đâu |
 |---|---|
-| Mã nguồn, sổ ghi, bảng kết quả, báo cáo | Repo GitHub `ntdunggg/TrafficSignDetection`, nhánh `main` |
+| Mã nguồn, bảng kết quả, báo cáo, slide | Repo GitHub `ntdunggg/TrafficSignDetection`, nhánh `main` |
 | Dataset đã sửa nhãn (ảnh YOLO, ảnh cắt, manifest) | Kaggle [`dngnguyntrng/vn-sign`](https://www.kaggle.com/datasets/dngnguyntrng/vn-sign) |
 | Số liệu từng lần chạy | `ket_qua/ket_qua.csv` |
 | Bảng tham số tính tay của mọi mạng | `ket_qua/bang_tham_so.md` (Phụ lục A) |

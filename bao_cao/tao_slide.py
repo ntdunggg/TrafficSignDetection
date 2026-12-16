@@ -6,6 +6,7 @@ Slide không chứa ảnh của dataset.
 Dùng (từ gốc repo): python bao_cao/tao_slide.py
 """
 import os
+import re
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -21,6 +22,20 @@ NAVY, THE, CAM, XANH_NHAT, TRANG, MO = "0B1F3A", "15325A", "F5A623", "9CC9F0", "
 NEN_HINH = "FCFCFB"
 TIEU_DE, THAN = "Cambria", "Calibri"
 W, H = 13.333, 7.5
+
+
+def bang_md(khoi):
+    hang = [[c.strip() for c in d.strip().strip("|").split("|")] for d in khoi.strip().split("\n") if d.strip().startswith("|")]
+    return [h for h in hang if not all(re.fullmatch(r":?-{2,}:?", c) for c in h if c)]
+
+
+# thông tin lớp, thành viên và phân công lấy từ bao_cao.md (nguồn duy nhất, sửa ở đó)
+MD = open(os.path.join(GOC, "bao_cao.md"), encoding="utf-8").read()
+_dau = re.findall(r"(?:^\|.*\|\n)+", MD[:MD.index("## Tóm tắt")], flags=re.M)
+THONG_TIN = {h[0]: h[1] for h in bang_md(_dau[0]) if h[0]}
+THANH_VIEN = bang_md(_dau[1])[1:]  # (STT, Họ và tên, MSSV)
+_pc = MD[MD.index("### Phân công và mức đóng góp"):]
+PHAN_CONG = {h[0]: h[1:] for h in bang_md(re.search(r"(?:^\|.*\|\n)+", _pc, flags=re.M).group(0))[1:]}
 
 
 def rgb(h):
@@ -129,22 +144,37 @@ def slide(so, tieu_de, ghi_chu=""):
     return s
 
 
-# ------------------------------------------------------------------ 1. bìa
+# ------------------------------------------------------------------ 1. phân công (yêu cầu của cô: slide đầu)
 s = prs.slides.add_slide(TRONG)
 nen(s)
 so_slide[0] += 1
-for i, (cx, r, mau) in enumerate(((11.2, 2.3, THE), (12.2, 1.5, "1B4170"), (12.6, 0.9, "24558F"))):
-    c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(cx - r), Inches(1.6 - r), Inches(2 * r), Inches(2 * r))
-    c.fill.solid()
-    c.fill.fore_color.rgb = rgb(mau)
-    c.line.fill.background()
-chu(s, 0.9, 1.25, 8, 0.4, "HỌC SÂU (IT4653)  ·  BÀI TẬP LỚN", co=14, mau=XANH_NHAT, dam=True)
-chu(s, 0.9, 1.8, 10.5, 2.4, ["Nhận diện biển báo giao thông", "Việt Nam bằng mạng tích chập tự xây"],
-    co=42, dam=True, font=TIEU_DE, cach=2)
-chu(s, 0.9, 4.15, 10, 0.5, "52 lớp biển  ·  mọi mạng train từ đầu, không dùng trọng số đã học trước", co=17, mau=CAM)
-chu(s, 0.9, 5.0, 8, 1.2, ["Sinh viên: ......................................   MSSV: ....................",
-                          "Giảng viên hướng dẫn: ......................................"], co=16, mau=TRANG, cach=8)
-chu(s, 0.9, 6.55, 8, 0.4, "Đại học Bách khoa Hà Nội  ·  Tháng 12/2026", co=13, mau=MO)
+chu(s, 0.6, 0.35, 12.1, 0.4, f"{THONG_TIN['Môn'].upper()} ({THONG_TIN['Mã học phần']})  ·  MÃ LỚP {THONG_TIN['Mã lớp']}",
+    co=13, mau=XANH_NHAT, dam=True)
+chu(s, 0.6, 0.75, 12.1, 1.1, ["Nhận diện biển báo giao thông Việt Nam", "bằng mạng tích chập tự xây"], co=28, dam=True,
+    font=TIEU_DE, cach=0)
+chu(s, 0.6, 1.95, 12.1, 0.4, f"{THONG_TIN['Nhóm sinh viên thực hiện']}  ·  Giảng viên hướng dẫn: "
+    f"{THONG_TIN['Giảng viên hướng dẫn']}", co=16, mau=CAM)
+chu(s, 0.6, 2.6, 12.1, 0.45, "Phân công công việc và đánh giá của nhóm về kết quả thực hiện", co=19, dam=True)
+cot = [("STT", 0.6), ("Họ và tên", 2.25), ("MSSV", 1.25), ("Vai trò", 2.3), ("Công việc chính", 4.6), ("Đóng góp", 1.1)]
+tb = s.shapes.add_table(len(THANH_VIEN) + 1, len(cot), Inches(0.6), Inches(3.15), Inches(sum(w for _, w in cot)),
+                        Inches(0.58 * (len(THANH_VIEN) + 1))).table
+for j, (ten, w) in enumerate(cot):
+    tb.columns[j].width = Inches(w)
+for i, hang in enumerate([[c for c, _ in cot]] + [[stt, ten, mssv, *PHAN_CONG.get(ten, ["", "", ""])]
+                                                    for stt, ten, mssv in THANH_VIEN]):
+    for j, v in enumerate(hang):
+        c = tb.cell(i, j)
+        c.fill.solid()
+        c.fill.fore_color.rgb = rgb("24558F" if i == 0 else THE)
+        c.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = c.text_frame.paragraphs[0]
+        p.text = v
+        p.alignment = PP_ALIGN.CENTER if j in (0, 2, 5) else PP_ALIGN.LEFT
+        for run in p.runs:
+            run.font.size, run.font.name, run.font.bold = Pt(14 if i == 0 else 13), THAN, i == 0
+            run.font.color.rgb = rgb(TRANG)
+chu(s, 0.6, 6.75, 12.1, 0.35, "Đại học Bách khoa Hà Nội  ·  Tháng 12/2026", co=12, mau=MO)
+s.notes_slide.notes_text_frame.text = "Theo yêu cầu của cô, slide đầu là bảng phân công và đánh giá của nhóm."
 
 # ------------------------------------------------------------------ 2. bài toán
 s = slide(1, "Bài toán", "Đầu vào là ảnh camera hành trình, đầu ra là loại biển. Ba khó khăn chính nằm ở dữ liệu.")
@@ -377,6 +407,40 @@ so_slide[0] += 1
 chu(s, 0, 2.7, W, 1.2, "Cảm ơn cô và các bạn đã lắng nghe", co=40, dam=True, font=TIEU_DE, can=PP_ALIGN.CENTER)
 chu(s, 0, 3.9, W, 0.6, "Mã nguồn, số liệu từng lần chạy và sổ ghi: repo GitHub ntdunggg/TrafficSignDetection", co=16,
     mau=XANH_NHAT, can=PP_ALIGN.CENTER)
+
+# ------------------------------------------------------------------ sắp lại cho 10 phút
+# thứ tự tạo ở trên: 0 phân công, 1 bài toán, 2 dữ liệu, 3 luồng xử lý, 4 A0→A7, 5 đếm tham số, 6 overfitting,
+# 7 độ sâu, 8 optimizer/khởi tạo, 9 test, 10 phân tích lỗi, 11 B0, 12 OOD, 13 H1–H4, 14 demo, 15 khó khăn,
+# 16 kết luận, 17 cảm ơn. Slide dự phòng đặt sau trang cảm ơn, dùng khi cô hỏi.
+CHINH = [0, 1, 2, 4, 6, 7, 9, 10, 11, 13, 14, 16, 17]
+DU_PHONG = [3, 5, 8, 12, 15]
+s = prs.slides.add_slide(TRONG)  # trang mở đầu phần dự phòng
+nen(s)
+chu(s, 0, 2.9, W, 1.0, "Slide dự phòng", co=36, dam=True, font=TIEU_DE, can=PP_ALIGN.CENTER)
+chu(s, 0, 3.9, W, 0.6, "Dùng khi trả lời câu hỏi; chi tiết đầy đủ ở báo cáo", co=16, mau=XANH_NHAT, can=PP_ALIGN.CENTER)
+lst = prs.slides._sldIdLst
+ids = list(lst)
+for e in ids:
+    lst.remove(e)
+for k in CHINH + [len(ids) - 1] + DU_PHONG:
+    lst.append(ids[k])
+for vi_tri, sl in enumerate(prs.slides, start=1):  # số trang ở góc dưới bên phải
+    for sh in sl.shapes:
+        if sh.has_text_frame and re.fullmatch(r"\d+", sh.text_frame.text) and sh.left > Inches(11.5) \
+                and sh.top > Inches(6.9):
+            sh.text_frame.paragraphs[0].runs[0].text = str(vi_tri)
+# đánh số tiêu đề: 01, 02... cho slide chính; PL1, PL2... cho slide dự phòng
+dem_chinh, dem_pl = 0, 0
+for vi_tri, sl in enumerate(prs.slides, start=1):
+    for sh in sl.shapes:
+        if sh.has_text_frame and sh.text_frame.paragraphs[0].runs and \
+                re.fullmatch(r"\d{2}  \|  ", sh.text_frame.paragraphs[0].runs[0].text):
+            if vi_tri <= len(CHINH):
+                dem_chinh += 1
+                sh.text_frame.paragraphs[0].runs[0].text = f"{dem_chinh:02d}  |  "
+            else:
+                dem_pl += 1
+                sh.text_frame.paragraphs[0].runs[0].text = f"PL{dem_pl}  |  "
 
 prs.core_properties.title = "Nhận diện biển báo giao thông Việt Nam bằng mạng tích chập tự xây"
 prs.core_properties.author = ""

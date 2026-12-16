@@ -3,7 +3,7 @@
 Dùng (chạy từ gốc repo):
   python -m src.ensemble --name A7-seed --runs data/runs_a/<run1> data/runs_a/<run2> data/runs_a/<run3>
   thêm --split test --cham-test khi chấm test (chỉ một lần, cho cấu hình đã chốt)
-  thêm --nguoi Dũng --thi-nghiem A7-... để ghi một dòng vào ket_qua/ket_qua.csv
+  thêm --ghi-ket-qua --thi-nghiem A7-... để ghi một dòng vào ket_qua/ket_qua.csv
 
 Cách làm:
 - Nạp best.pt của từng lần chạy (epoch tốt nhất theo val macro-F1), cho chạy trên cùng tập ảnh.
@@ -62,7 +62,7 @@ def main():
     ap.add_argument("--cham-test", action="store_true")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--out", default="data/runs_a/ensemble")
-    ap.add_argument("--nguoi", default=None)
+    ap.add_argument("--ghi-ket-qua", action="store_true")
     ap.add_argument("--thi-nghiem", default="A7")
     ap.add_argument("--seed", default="")
     ap.add_argument("--ket-qua", default="ket_qua/ket_qua.csv")
@@ -121,9 +121,9 @@ def main():
           f"tốt nhất {max(f1s):.4f}")
     print("Đã ghi:", out)
 
-    if args.nguoi:
+    if args.ghi_ket_qua:
         key = "val_chinh" if args.split == "val" else "test_chinh"
-        append_ket_qua(args.ket_qua, nguoi=args.nguoi, thi_nghiem=args.thi_nghiem, ban=args.name, seed=args.seed,
+        append_ket_qua(args.ket_qua, thi_nghiem=args.thi_nghiem, ban=args.name, seed=args.seed,
                        md5_nhan=c0["config"]["md5_nhan"], so_tham_so=total_params, **{key: round(me["macro_f1"], 4)},
                        ghi_chu=f"ensemble trung bình softmax {len(members)} mạng: "
                                f"{' + '.join(mb['run'] for mb in members)}; val acc {me['accuracy']:.4f}; "
