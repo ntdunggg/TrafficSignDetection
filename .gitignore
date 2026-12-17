@@ -7,10 +7,5 @@
 *.ckpt
 runs/
 __pycache__/
-# Sổ ghi, kế hoạch, hướng dẫn cho trợ lý AI: giữ trên máy, không đưa lên git
-/NHAT_KY.md
-/nhat_ky/
-/ke_hoach/
-/AGENTS.md
-/CLAUDE.md
-/.claude/
+# File hệ thống macOS
+.DS_Store

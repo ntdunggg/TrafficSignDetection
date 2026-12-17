@@ -51,7 +51,7 @@ def neighbor_leak(stems_eval, stems_train):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--archive-split", default="/Users/tdu/Downloads/archive/split_dataset")
+    ap.add_argument("--archive-split", default="archive/split_dataset", help="thư mục split_dataset của bộ archive gốc")
     ap.add_argument("--manifest", default="data/vn_signs_crops/manifest.csv")
     ap.add_argument("--empty", default="du_lieu/splits/excluded_empty.txt")
     ap.add_argument("--out", default="data/vn_signs_crops/manifest_random.csv")

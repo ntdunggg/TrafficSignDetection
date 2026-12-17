@@ -1,6 +1,6 @@
 """Áp dụng quyết định sau catalog (2026-11-09) lên data/vn_signs_yolo. Không đụng archive.
 - Xoay trái 90° 39 ảnh dọc 1319-1357 và đổi tọa độ nhãn theo.
-- Xoá box 2088#1, 2278#1, 2279#1 (lớp 16, bạn đánh dấu Sai).
+- Xoá box 2088#1, 2278#1, 2279#1 (lớp 16, đánh dấu Sai khi xem catalog).
 - Đổi tên lớp 26 trong data.yaml.
 Sao lưu nhãn, ảnh và data.yaml trước khi sửa. Dừng nếu đã chạy rồi.
 Dùng: python3 -I apply_catalog.py <dataset_dir> <backup_dir>

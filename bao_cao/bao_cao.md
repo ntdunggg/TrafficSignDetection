@@ -505,7 +505,7 @@ Lấy trung bình xác suất softmax của các mạng, rồi chọn lớp lớ
 | A7-kiến trúc | **0,6954 ± 0,0287** | 4.833.852 | 2,41–2,91 |
 
 - Trên val, ensemble hơn trung bình các thành viên 0,018–0,039 ở cả 4 ensemble.
-- **Cái giá:** số tham số, thời gian suy diễn và thời gian train đều gấp 3 lần mạng đơn.
+- **Cái giá:** phải train và chạy 3 mạng. A7-seed gấp đúng 3 lần A4-res-sâu về số tham số và thời gian suy diễn (3.719.292 tham số; 3,35 ms so với 1,11–1,13 ms mỗi ảnh). A7-kiến trúc bằng tổng ba mạng thành viên: 4.833.852 tham số, gấp 3,9 lần A4-res-sâu.
 - **Số tham số không quyết định tốc độ.** A2 (2,4 triệu tham số) chạy 0,56–0,78 ms mỗi ảnh, nhanh hơn A4-res-sâu (1,24 triệu, 0,89–1,15 ms). A4 tốn nhiều phép nhân-cộng hơn (255 triệu so với 157 triệu), vì conv chạy trên bản đồ đặc trưng lớn.
 
 ### 4.9. Làm thêm sau khi chấm test: khởi tạo, hàm kích hoạt, mạng rất sâu, cách chia khác
@@ -981,7 +981,7 @@ So train loss với val loss: train loss giảm về khoảng 0,01 trong khi val
 SGD lr 0,01 momentum 0,9, lr không đổi, học chậm hơn hẳn và kém Adam 0,084 sau 30 epoch. Theo quy tắc chọn, lr không đổi thắng, nhưng giảm lr (cosine, linear) làm val dao động ít hơn 2–3 lần và cho trung bình 5 epoch cuối cao hơn. Step giảm quá sớm (mục 4.7).
 
 **Ensemble tăng được bao nhiêu, đổi lại tốn gì?**
-Trên test, A7-kiến trúc 0,544 so với 0,497 của mạng đơn đã chốt: +0,047, hơn trung bình các thành viên ở cả 3 seed nhưng không phải lúc nào cũng hơn thành viên tốt nhất. Đổi lại gấp 3 lần tham số, thời gian train và thời gian suy diễn (mục 4.8, 7.1).
+Trên test, A7-kiến trúc 0,544 so với 0,497 của mạng đơn đã chốt: +0,047, hơn trung bình các thành viên ở cả 3 seed nhưng không phải lúc nào cũng hơn thành viên tốt nhất. Đổi lại phải train và chạy 3 mạng: 4.833.852 tham số, gấp 3,9 lần A4-res-sâu (mục 4.8, 7.1).
 
 **Transfer learning: nếu được dùng thì kỳ vọng gì với dữ liệu ít như thế này?** (chỉ lý thuyết, không đo được vì cô không cho dùng mạng đã học trước)
 - Giáo trình 4.10 (trang 86–90): học chuyển giao dùng lại mô hình đã học ở một nhiệm vụ có nhiều dữ liệu cho nhiệm vụ mới ít dữ liệu. Cách làm: đóng băng các lớp đầu và giữa, train lại các lớp cuối hoặc thêm lớp mới, có thể tinh chỉnh bằng cách mở đóng băng một số lớp và train lại **với tốc độ học thấp**. Giáo trình khuyên dùng các lớp đầu làm biểu diễn, vì các lớp cuối quá gắn với nhiệm vụ cũ.
@@ -1151,7 +1151,7 @@ YOLO ở 960 px cần GPU mạnh, mà máy cá nhân không có GPU NVIDIA.
   - Không đổi cấu hình và không chấm test cho các bản này. Nếu đổi thì việc chọn sẽ diễn ra sau khi đã thấy test.
   - Nên trên test, chưa biết các bản này hơn bao nhiêu.
 - Train trên MPS không tất định hoàn toàn: cùng seed có thể ra số hơi khác.
-- B0 không tìm lr. B1 (hệ hai giai đoạn) đã bị cắt, nên H2 không có số liệu của hệ hai giai đoạn hoàn chỉnh.
+- B0 không tìm lr. Nhóm không làm B1 (hệ hai giai đoạn hoàn chỉnh), nên H2 không có số liệu của hệ đó.
 - H3 không có ảnh thật ngoài phân phối (ban đêm, thành phố khác).
 
 
