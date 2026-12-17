@@ -303,7 +303,7 @@ so_lon(s, 9.3, 3.2, 3.4, "0,544 ± 0,044", "A7 ensemble 3 kiến trúc", co=26)
 gach(s, 0.6, 6.1, 12.1, 0.8, [
     [("Test thấp hơn val 0,14–0,19 ở mọi mạng: ", {"dam": True}),
      ("6 lớp có ở test mà không có ở val; test là cảnh khác val; val chọn ở đỉnh của đường dao động", {})]], co=15)
-chu(s, 9.3, 4.95, 3.4, 0.6, "Ensemble đổi lại gấp 3 lần tham số và thời gian", co=13, mau=XANH_NHAT, nghieng=True)
+chu(s, 9.3, 4.95, 3.4, 0.6, "Đổi lại: chạy 3 mạng, 4,8 triệu tham số (gấp 3,9 lần A4-res-sâu)", co=13, mau=XANH_NHAT, nghieng=True)
 
 # ------------------------------------------------------------------ 11. phân tích lỗi
 s = slide(10, "Mạng nhầm ở đâu, vì sao", "Số mẫu thật sự của một lớp gần với số cảnh quay hơn là số ảnh cắt.")
@@ -405,7 +405,7 @@ s = prs.slides.add_slide(TRONG)
 nen(s)
 so_slide[0] += 1
 chu(s, 0, 2.7, W, 1.2, "Cảm ơn cô và các bạn đã lắng nghe", co=40, dam=True, font=TIEU_DE, can=PP_ALIGN.CENTER)
-chu(s, 0, 3.9, W, 0.6, "Mã nguồn, số liệu từng lần chạy và sổ ghi: repo GitHub ntdunggg/TrafficSignDetection", co=16,
+chu(s, 0, 3.9, W, 0.6, "Mã nguồn, số liệu từng lần chạy, báo cáo và slide: repo GitHub ntdunggg/TrafficSignDetection", co=16,
     mau=XANH_NHAT, can=PP_ALIGN.CENTER)
 
 # ------------------------------------------------------------------ sắp lại cho 10 phút
@@ -443,6 +443,7 @@ for vi_tri, sl in enumerate(prs.slides, start=1):
                 sh.text_frame.paragraphs[0].runs[0].text = f"PL{dem_pl}  |  "
 
 prs.core_properties.title = "Nhận diện biển báo giao thông Việt Nam bằng mạng tích chập tự xây"
-prs.core_properties.author = ""
+prs.core_properties.author = "Nhóm 15"
+prs.core_properties.last_modified_by = "Nhóm 15"
 prs.save(RA)
 print("Đã ghi", RA, "-", len(prs.slides), "slide")

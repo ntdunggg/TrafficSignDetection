@@ -398,7 +398,8 @@ def main():
     if zoom is not None and zoom.get(qn("w:percent")) is None:
         zoom.set(qn("w:percent"), "100")
     doc.core_properties.title = ten
-    doc.core_properties.author = ""
+    doc.core_properties.author = "Nhóm 15"
+    doc.core_properties.last_modified_by = "Nhóm 15"
     doc.save(RA)
     print("Đã ghi", RA)
 
