@@ -9,3 +9,5 @@ runs/
 __pycache__/
 # File hệ thống macOS
 .DS_Store
+# File khoá tạm của Word
+~$*

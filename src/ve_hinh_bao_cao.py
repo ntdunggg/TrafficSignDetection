@@ -12,7 +12,8 @@ Ghi PNG vào bao_cao/hinh/. Hình chỉ là biểu đồ số liệu, không ch�
 Đường cong: đường liền là trung bình 3 seed, dải mờ là khoảng từ seed thấp nhất đến seed cao nhất.
 Màu lấy theo thứ tự cố định của bảng màu đã kiểm cho người mù màu (skill dataviz, palette mặc định, 4 màu đầu).
 
-Dùng (từ gốc repo): python -m src.ve_hinh_bao_cao
+Dùng (từ gốc repo): python -m src.ve_hinh_bao_cao            (hình của bao_cao.md, thư mục hinh/)
+                    python -m src.ve_hinh_bao_cao --ten-moi  (hình của bao_cao_v2.md, thư mục hinh_v2/)
 """
 import csv
 import json
@@ -25,6 +26,62 @@ import matplotlib.pyplot as plt
 
 RUNS = "data/runs_a"
 OUT = "bao_cao/hinh"
+TEN_MOI = False  # --ten-moi: gọi mạng bằng tên mô tả thay cho A0–A7, ghi vào bao_cao/hinh_v2 (báo cáo v2)
+DOI_TEN = {
+    # chú thích, nhãn trục, tiêu đề: khớp nguyên chuỗi
+    "A0 LeNet": "LeNet", "A1 VGG": "VGG nhỏ", "A2 VGG + BN": "VGG + BN", "A2 +BN": "VGG + BN",
+    "A3-a\n+tăng cường": "VGG-BN\n+ tăng cường", "A4-res-sâu\n(= A5)": "ResNet\n9 conv", "A7-seed": "Ensemble\n3 seed",
+    "A7\nkiến trúc": "Ensemble\n3 kiến trúc", "A3-a": "VGG-BN + tăng cường", "A4-res-sâu": "ResNet 9 conv",
+    "A7 kiến trúc": "Ensemble 3 kiến trúc",
+    "A3-0 (= A2)": "VGG + BN", "A3-d dropout": "+ dropout", "A3-a tăng cường": "+ tăng cường", "A3-da cả hai": "+ cả hai",
+    "plain-nông (5 conv)": "trơn 5 conv", "plain-sâu (9 conv)": "trơn 9 conv", "res-sâu (9 conv + tắt)": "ResNet 9 conv",
+    "plain 9 conv": "trơn 9 conv", "plain 33 conv": "trơn 33 conv", "res 9 conv": "ResNet 9 conv",
+    "res 33 conv": "ResNet 33 conv", "res\n33 conv": "ResNet\n33 conv",
+    "Macro-F1 của các bậc đã chốt (trung bình ± độ lệch chuẩn 3 seed; A7-seed chỉ 1 số)":
+        "Macro-F1 của các mạng đã chốt (trung bình ± độ lệch chuẩn 3 seed; ensemble 3 seed chỉ có 1 số)",
+    "Thí nghiệm 5: cùng mạng A2, chỉ khác cách chia tập": "Cùng mạng VGG + BN, chỉ khác cách chia tập",
+    "B0: YOLOv8s train từ đầu, 3 seed": "YOLOv8s train từ đầu, 3 seed",
+    "A1, A2, A3-a cùng khoảng 2,4 triệu tham số (vẽ lệch nhẹ cho dễ đọc)":
+        "VGG nhỏ, VGG + BN, VGG-BN + tăng cường cùng khoảng 2,4 triệu tham số (vẽ lệch nhẹ cho dễ đọc)",
+    "A4-res-sâu: recall từng lớp trên test (41 lớp, trung bình 3 seed)":
+        "ResNet 9 conv: recall từng lớp trên test (41 lớp, trung bình 3 seed)",
+    "Recall của A4-res-sâu (phân loại ảnh cắt)": "Recall của ResNet 9 conv (phân loại ảnh cắt)",
+    "AP50-95 của B0 (phát hiện trên ảnh gốc)": "AP50-95 của YOLOv8s (phát hiện trên ảnh gốc)",
+    "Làm thêm trên A4-res-sâu: chỉ báo val": "Thử thêm trên ResNet 9 conv: chỉ báo val",
+    "A4-res-sâu gán vùng nền vào một loại biển với độ tin cậy cao (gộp 3 seed)":
+        "ResNet 9 conv gán vùng nền vào một loại biển với độ tin cậy cao (gộp 3 seed)",
+    "A0, A1, A2: train loss về gần 0, val loss không giảm theo": "LeNet, VGG, VGG + BN: train loss về gần 0, val loss không giảm theo",
+    "A3: dropout và tăng cường dữ liệu": "Dropout và tăng cường dữ liệu trên VGG + BN",
+    "A4: mạng sâu hơn có train tệ hơn không?": "Mạng sâu hơn có train tệ hơn không?",
+    "A5: lịch lr với Adam 1e-3": "Lịch lr với Adam 1e-3 trên ResNet 9 conv",
+    "A4 làm thêm: mạng trơn 33 conv train kém hơn mạng trơn 9 conv": "Mạng trơn 33 conv train kém hơn mạng trơn 9 conv",
+    "G: chia theo nhóm frame": "chia theo nhóm frame", "R: chia ngẫu nhiên từng ảnh": "chia ngẫu nhiên từng ảnh",
+    "CNN A0 → A7": "CNN tự xây", "B0: YOLOv8s từ đầu": "YOLOv8s từ đầu",
+    "B0 khoanh biển → A4-res-sâu phân loại": "YOLO khoanh biển → ResNet phân loại",
+}
+
+
+def doi_ten(fig):
+    """Đổi chữ trên hình theo DOI_TEN (khi --ten-moi). Nhãn trục đổi qua set_*ticklabels để không bị vẽ lại."""
+    fig.canvas.draw()
+    for t in fig.findobj(matplotlib.text.Text):
+        if t.get_text() in DOI_TEN:
+            t.set_text(DOI_TEN[t.get_text()])
+    for ax in fig.axes:
+        for truc in (ax.xaxis, ax.yaxis):
+            nhan = [x.get_text() for x in truc.get_ticklabels()]
+            if any(x in DOI_TEN for x in nhan):
+                truc.set_ticks(truc.get_ticklocs(), [DOI_TEN.get(x, x) for x in nhan])
+        leg = ax.get_legend()
+        if leg:
+            for t in leg.get_texts():
+                t.set_text(DOI_TEN.get(t.get_text(), t.get_text()))
+
+
+def ghi(fig, ten):
+    if TEN_MOI:
+        doi_ten(fig)
+    fig.savefig(f"{OUT}/{ten}.png", dpi=150)
 MAU = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 CHU, CHU_PHU, LUOI, TRUC = "#0b0b0b", "#52514e", "#e1e0d9", "#c3c2b7"
 
@@ -70,7 +127,7 @@ def hinh_duong(ten, cac_ban, o, tieu_de, logy=()):
     axes[0].legend(loc="best")
     fig.suptitle(tieu_de, x=0.01, ha="left", fontsize=12, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(f"{OUT}/{ten}.png", dpi=150)
+    ghi(fig, ten)
     plt.close(fig)
     print("Đã ghi", f"{OUT}/{ten}.png")
 
@@ -104,7 +161,7 @@ def hinh_test(rows):
     ax.legend(loc="upper left")
     ax.set_title("Macro-F1 của các bậc đã chốt (trung bình ± độ lệch chuẩn 3 seed; A7-seed chỉ 1 số)", loc="left")
     fig.tight_layout()
-    fig.savefig(f"{OUT}/h5_val_test.png", dpi=150)
+    ghi(fig, "h5_val_test")
     plt.close(fig)
     print("Đã ghi", f"{OUT}/h5_val_test.png")
 
@@ -127,7 +184,7 @@ def hinh_tn5():
     ax.legend(loc="upper left", ncol=2, fontsize=9)
     ax.set_title("Thí nghiệm 5: cùng mạng A2, chỉ khác cách chia tập", loc="left")
     fig.tight_layout()
-    fig.savefig(f"{OUT}/h6_tn5.png", dpi=150)
+    ghi(fig, "h6_tn5")
     plt.close(fig)
     print("Đã ghi", f"{OUT}/h6_tn5.png")
 
@@ -153,13 +210,13 @@ def hinh_b0():
     axes[0].legend(loc="lower right")
     fig.suptitle("B0: YOLOv8s train từ đầu, 3 seed", x=0.01, ha="left", fontsize=12, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(f"{OUT}/h8_b0.png", dpi=150)
+    ghi(fig, "h8_b0")
     plt.close(fig)
     print("Đã ghi", f"{OUT}/h8_b0.png")
 
 
 def luu(fig, ten):
-    fig.savefig(f"{OUT}/{ten}.png", dpi=150)
+    ghi(fig, ten)
     plt.close(fig)
     print("Đã ghi", f"{OUT}/{ten}.png")
 
@@ -389,6 +446,12 @@ def hinh_ood():
 
 
 def main():
+    global TEN_MOI, OUT
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ten-moi", action="store_true", help="tên mạng mô tả, ghi vào bao_cao/hinh_v2")
+    if ap.parse_args().ten_moi:
+        TEN_MOI, OUT = True, "bao_cao/hinh_v2"
     os.makedirs(OUT, exist_ok=True)
     o3 = [("train_loss", "Train loss (thang log)", "loss"), ("val_loss", "Val loss", "loss"),
           ("val_macro_f1", "Val macro-F1 (35 lớp)", "macro-F1")]
