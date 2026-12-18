@@ -37,12 +37,12 @@ Nhóm xây dựng mạng tích chập nhận diện 52 loại biển báo giao t
 
 Phân công công việc và đánh giá của nhóm về kết quả thực hiện của từng thành viên (tổng đóng góp 100%).
 
-| Thành viên | Vai trò | Công việc chính | Đóng góp |
-|---|---|---|---|
-| Nguyễn Trọng Dũng | Trưởng nhóm; dữ liệu, tổng hợp | Làm sạch nhãn, chia tập theo nhóm frame, cắt ảnh; khung code; LeNet, VGG, VGG + BatchNorm và bảng tham số; chấm test, so sánh cách chia; báo cáo, slide, demo | 28% |
-| Phan Anh Đức | Ensemble, đánh giá | Ensemble; phân tích lỗi trên test; ảnh ngoài phân phối; tổng hợp phân tích kết quả | 24% |
-| Trần Minh Quân | Huấn luyện, chống overfitting | Dropout, tăng cường dữ liệu; mạng trơn và ResNet; khởi tạo trọng số, hàm kích hoạt | 24% |
-| Trần Sỹ Nguyên | Hướng phát hiện: YOLO | YOLOv8s trên Kaggle; so sánh optimizer, lịch lr; mạng 33 conv, đổi cách chia tập | 24% |
+| Thành viên | Công việc chính | Đóng góp |
+|---|---|---|
+| Nguyễn Trọng Dũng | Làm sạch nhãn, chia tập theo nhóm frame, cắt ảnh; LeNet, VGG nhỏ, VGG + BatchNorm và bảng tham số; so sánh chia ngẫu nhiên với chia theo nhóm frame; báo cáo, slide | 28% |
+| Phan Anh Đức | Dropout, tăng cường dữ liệu; optimizer, lịch learning rate; khởi tạo trọng số, hàm kích hoạt; chạy lại với hai cách chia tập khác | 24% |
+| Trần Sỹ Nguyên | Mạng trơn và ResNet 9 conv, 33 conv; ensemble; thử mạng chốt trên vùng nền không có biển | 24% |
+| Trần Minh Quân | YOLOv8s trên Kaggle; phân tích lỗi trên test, so sánh lớp khó giữa YOLO và mạng phân loại; giao diện demo | 24% |
 
 ---
 
@@ -142,62 +142,62 @@ Dùng macro-F1 vì các lớp lệch nhau rất nhiều (lớp ít nhất 5 box,
 
 ### 3.2. Danh sách biển báo
 
-52 lớp, số box ở từng tập sau khi chia (mục 3.4). Mã theo QCVN 41:2019/BGTVT; lớp 31 (camera giám sát) không có mã.
+52 lớp, số box ở từng tập sau khi chia (mục 3.4). Mã theo QCVN 41:2019/BGTVT; lớp 31 (camera giám sát) không có mã. Cột "Ảnh" là một biển thật của lớp đó lấy từ bộ dữ liệu: trong 10 box lớn nhất của lớp, chọn box nét nhất, xem lại bằng mắt và chọn tay 7 lớp (script `bao_cao/chon_anh_bien.py`). Vài lớp chỉ có box nhỏ nên ảnh mờ (24, 28, 51).
 
-| Id | Mã | Tên biển | Train | Val | Test |
-|---:|---|---|---:|---:|---:|
-| 0 | W.224 | Đường người đi bộ cắt ngang | 236 | 48 | 28 |
-| 1 | W.205c | Đường giao nhau (ngã ba bên phải) | 17 | 3 | 2 |
-| 2 | P.102 | Cấm đi ngược chiều | 338 | 75 | 57 |
-| 3 | R.302a | Phải đi vòng sang bên phải | 340 | 58 | 56 |
-| 4 | W.205a | Giao nhau với đường đồng cấp | 12 | 12 | 9 |
-| 5 | W.207 | Giao nhau với đường không ưu tiên | 191 | 33 | 32 |
-| 6 | W.201a | Chỗ ngoặt nguy hiểm vòng bên trái | 41 | 41 | 100 |
-| 7 | P.123a | Cấm rẽ trái | 195 | 37 | 15 |
-| 8 | I.434a | Bến xe buýt | 176 | 26 | 11 |
-| 9 | R.303 | Nơi giao nhau chạy theo vòng xuyến | 29 | 1 | 13 |
-| 10 | P.130 | Cấm dừng và đỗ xe | 661 | 117 | 293 |
-| 11 | I.409 | Chỗ quay xe | 21 | 0 | 5 |
-| 12 | R.415a | Biển gộp làn đường theo phương tiện | 188 | 42 | 50 |
-| 13 | W.245a | Đi chậm | 227 | 52 | 93 |
-| 14 | P.106a | Cấm xe tải | 71 | 10 | 3 |
-| 15 | W.203c | Đường bị thu hẹp về phía phải | 29 | 0 | 0 |
-| 16 | P.117 | Giới hạn chiều cao | 18 | 9 | 43 |
-| 17 | P.124a | Cấm quay đầu | 50 | 45 | 10 |
-| 18 | P.107 | Cấm ô tô khách và ô tô tải | 121 | 10 | 83 |
-| 19 | P.124d | Cấm rẽ phải và quay đầu | 6 | 10 | 13 |
-| 20 | P.103a | Cấm ô tô | 30 | 0 | 22 |
-| 21 | W.203b | Đường bị thu hẹp về phía trái | 11 | 0 | 0 |
-| 22 | W.221b | Gồ giảm tốc phía trước | 100 | 11 | 20 |
-| 23 | P.111 | Cấm xe hai và ba bánh | 344 | 66 | 55 |
-| 24 | P.129 | Kiểm tra | 56 | 0 | 0 |
-| 25 | S.505a | Biển phụ: chỉ dành cho xe máy | 8 | 14 | 3 |
-| 26 | W.246a | Chú ý chướng ngại vật, vòng tránh hai bên | 61 | 1 | 18 |
-| 27 | W.225 | Trẻ em | 36 | 0 | 0 |
-| 28 | S.505a | Biển phụ: xe tải và xe công | 26 | 0 | 0 |
-| 29 | P.104 | Cấm mô tô và xe máy | 45 | 0 | 0 |
-| 30 | S.505a | Biển phụ: chỉ dành cho xe tải | 68 | 19 | 52 |
-| 31 | Camera | Đường có camera giám sát | 24 | 4 | 10 |
-| 32 | P.123b | Cấm rẽ phải | 112 | 22 | 52 |
-| 33 | W.202b | Nhiều chỗ ngoặt nguy hiểm liên tiếp, chỗ đầu tiên sang phải | 11 | 0 | 8 |
-| 34 | B.8a | Cấm xe sơ-mi rơ-moóc | 58 | 21 | 2 |
-| 35 | P.137 | Cấm rẽ trái và phải | 56 | 27 | 4 |
-| 36 | P.139 | Cấm đi thẳng và rẽ phải | 68 | 1 | 6 |
-| 37 | W.205b | Đường giao nhau (ngã ba bên trái) | 41 | 1 | 5 |
-| 38 | P.127 | Giới hạn tốc độ 50 km/h | 100 | 0 | 89 |
-| 39 | P.127 | Giới hạn tốc độ 60 km/h | 342 | 73 | 44 |
-| 40 | P.127 | Giới hạn tốc độ 80 km/h | 162 | 19 | 29 |
-| 41 | P.127 | Giới hạn tốc độ 40 km/h | 152 | 36 | 87 |
-| 42 | R.301e | Các xe chỉ được rẽ trái | 21 | 0 | 0 |
-| 43 | W.239b | Chiều cao tĩnh không thực tế | 5 | 0 | 22 |
-| 44 | W.233 | Nguy hiểm khác | 3 | 0 | 0 |
-| 45 | I.407a | Đường một chiều | 98 | 22 | 75 |
-| 46 | P.131a | Cấm đỗ xe | 318 | 80 | 37 |
-| 47 | P.124b1 | Cấm ô tô quay đầu xe (được rẽ trái) | 16 | 0 | 0 |
-| 48 | W.210 | Giao nhau với đường sắt có rào chắn | 41 | 0 | 0 |
-| 49 | P.124c | Cấm rẽ trái và quay đầu xe | 151 | 32 | 38 |
-| 50 | W.201b | Chỗ ngoặt nguy hiểm vòng bên phải | 85 | 0 | 36 |
-| 51 | W.246c | Chú ý chướng ngại vật – vòng tránh sang bên phải | 5 | 0 | 0 |
+| Id | Ảnh | Mã | Tên biển | Train | Val | Test |
+|---:|:---:|---|---|---:|---:|---:|
+| 0 | <img src="hinh_v2/bien/00.png" width="48"> | W.224 | Đường người đi bộ cắt ngang | 236 | 48 | 28 |
+| 1 | <img src="hinh_v2/bien/01.png" width="48"> | W.205c | Đường giao nhau (ngã ba bên phải) | 17 | 3 | 2 |
+| 2 | <img src="hinh_v2/bien/02.png" width="48"> | P.102 | Cấm đi ngược chiều | 338 | 75 | 57 |
+| 3 | <img src="hinh_v2/bien/03.png" width="48"> | R.302a | Phải đi vòng sang bên phải | 340 | 58 | 56 |
+| 4 | <img src="hinh_v2/bien/04.png" width="48"> | W.205a | Giao nhau với đường đồng cấp | 12 | 12 | 9 |
+| 5 | <img src="hinh_v2/bien/05.png" width="48"> | W.207 | Giao nhau với đường không ưu tiên | 191 | 33 | 32 |
+| 6 | <img src="hinh_v2/bien/06.png" width="48"> | W.201a | Chỗ ngoặt nguy hiểm vòng bên trái | 41 | 41 | 100 |
+| 7 | <img src="hinh_v2/bien/07.png" width="48"> | P.123a | Cấm rẽ trái | 195 | 37 | 15 |
+| 8 | <img src="hinh_v2/bien/08.png" width="48"> | I.434a | Bến xe buýt | 176 | 26 | 11 |
+| 9 | <img src="hinh_v2/bien/09.png" width="48"> | R.303 | Nơi giao nhau chạy theo vòng xuyến | 29 | 1 | 13 |
+| 10 | <img src="hinh_v2/bien/10.png" width="48"> | P.130 | Cấm dừng và đỗ xe | 661 | 117 | 293 |
+| 11 | <img src="hinh_v2/bien/11.png" width="48"> | I.409 | Chỗ quay xe | 21 | 0 | 5 |
+| 12 | <img src="hinh_v2/bien/12.png" width="48"> | R.415a | Biển gộp làn đường theo phương tiện | 188 | 42 | 50 |
+| 13 | <img src="hinh_v2/bien/13.png" width="48"> | W.245a | Đi chậm | 227 | 52 | 93 |
+| 14 | <img src="hinh_v2/bien/14.png" width="48"> | P.106a | Cấm xe tải | 71 | 10 | 3 |
+| 15 | <img src="hinh_v2/bien/15.png" width="48"> | W.203c | Đường bị thu hẹp về phía phải | 29 | 0 | 0 |
+| 16 | <img src="hinh_v2/bien/16.png" width="48"> | P.117 | Giới hạn chiều cao | 18 | 9 | 43 |
+| 17 | <img src="hinh_v2/bien/17.png" width="48"> | P.124a | Cấm quay đầu | 50 | 45 | 10 |
+| 18 | <img src="hinh_v2/bien/18.png" width="48"> | P.107 | Cấm ô tô khách và ô tô tải | 121 | 10 | 83 |
+| 19 | <img src="hinh_v2/bien/19.png" width="48"> | P.124d | Cấm rẽ phải và quay đầu | 6 | 10 | 13 |
+| 20 | <img src="hinh_v2/bien/20.png" width="48"> | P.103a | Cấm ô tô | 30 | 0 | 22 |
+| 21 | <img src="hinh_v2/bien/21.png" width="48"> | W.203b | Đường bị thu hẹp về phía trái | 11 | 0 | 0 |
+| 22 | <img src="hinh_v2/bien/22.png" width="48"> | W.221b | Gồ giảm tốc phía trước | 100 | 11 | 20 |
+| 23 | <img src="hinh_v2/bien/23.png" width="48"> | P.111 | Cấm xe hai và ba bánh | 344 | 66 | 55 |
+| 24 | <img src="hinh_v2/bien/24.png" width="48"> | P.129 | Kiểm tra | 56 | 0 | 0 |
+| 25 | <img src="hinh_v2/bien/25.png" width="48"> | S.505a | Biển phụ: chỉ dành cho xe máy | 8 | 14 | 3 |
+| 26 | <img src="hinh_v2/bien/26.png" width="48"> | W.246a | Chú ý chướng ngại vật, vòng tránh hai bên | 61 | 1 | 18 |
+| 27 | <img src="hinh_v2/bien/27.png" width="48"> | W.225 | Trẻ em | 36 | 0 | 0 |
+| 28 | <img src="hinh_v2/bien/28.png" width="48"> | S.505a | Biển phụ: xe tải và xe công | 26 | 0 | 0 |
+| 29 | <img src="hinh_v2/bien/29.png" width="48"> | P.104 | Cấm mô tô và xe máy | 45 | 0 | 0 |
+| 30 | <img src="hinh_v2/bien/30.png" width="48"> | S.505a | Biển phụ: chỉ dành cho xe tải | 68 | 19 | 52 |
+| 31 | <img src="hinh_v2/bien/31.png" width="48"> | Camera | Đường có camera giám sát | 24 | 4 | 10 |
+| 32 | <img src="hinh_v2/bien/32.png" width="48"> | P.123b | Cấm rẽ phải | 112 | 22 | 52 |
+| 33 | <img src="hinh_v2/bien/33.png" width="48"> | W.202b | Nhiều chỗ ngoặt nguy hiểm liên tiếp, chỗ đầu tiên sang phải | 11 | 0 | 8 |
+| 34 | <img src="hinh_v2/bien/34.png" width="48"> | B.8a | Cấm xe sơ-mi rơ-moóc | 58 | 21 | 2 |
+| 35 | <img src="hinh_v2/bien/35.png" width="48"> | P.137 | Cấm rẽ trái và phải | 56 | 27 | 4 |
+| 36 | <img src="hinh_v2/bien/36.png" width="48"> | P.139 | Cấm đi thẳng và rẽ phải | 68 | 1 | 6 |
+| 37 | <img src="hinh_v2/bien/37.png" width="48"> | W.205b | Đường giao nhau (ngã ba bên trái) | 41 | 1 | 5 |
+| 38 | <img src="hinh_v2/bien/38.png" width="48"> | P.127 | Giới hạn tốc độ 50 km/h | 100 | 0 | 89 |
+| 39 | <img src="hinh_v2/bien/39.png" width="48"> | P.127 | Giới hạn tốc độ 60 km/h | 342 | 73 | 44 |
+| 40 | <img src="hinh_v2/bien/40.png" width="48"> | P.127 | Giới hạn tốc độ 80 km/h | 162 | 19 | 29 |
+| 41 | <img src="hinh_v2/bien/41.png" width="48"> | P.127 | Giới hạn tốc độ 40 km/h | 152 | 36 | 87 |
+| 42 | <img src="hinh_v2/bien/42.png" width="48"> | R.301e | Các xe chỉ được rẽ trái | 21 | 0 | 0 |
+| 43 | <img src="hinh_v2/bien/43.png" width="48"> | W.239b | Chiều cao tĩnh không thực tế | 5 | 0 | 22 |
+| 44 | <img src="hinh_v2/bien/44.png" width="48"> | W.233 | Nguy hiểm khác | 3 | 0 | 0 |
+| 45 | <img src="hinh_v2/bien/45.png" width="48"> | I.407a | Đường một chiều | 98 | 22 | 75 |
+| 46 | <img src="hinh_v2/bien/46.png" width="48"> | P.131a | Cấm đỗ xe | 318 | 80 | 37 |
+| 47 | <img src="hinh_v2/bien/47.png" width="48"> | P.124b1 | Cấm ô tô quay đầu xe (được rẽ trái) | 16 | 0 | 0 |
+| 48 | <img src="hinh_v2/bien/48.png" width="48"> | W.210 | Giao nhau với đường sắt có rào chắn | 41 | 0 | 0 |
+| 49 | <img src="hinh_v2/bien/49.png" width="48"> | P.124c | Cấm rẽ trái và quay đầu xe | 151 | 32 | 38 |
+| 50 | <img src="hinh_v2/bien/50.png" width="48"> | W.201b | Chỗ ngoặt nguy hiểm vòng bên phải | 85 | 0 | 36 |
+| 51 | <img src="hinh_v2/bien/51.png" width="48"> | W.246c | Chú ý chướng ngại vật – vòng tránh sang bên phải | 5 | 0 | 0 |
 
 ### 3.3. Làm sạch nhãn
 
@@ -236,18 +236,25 @@ Chương này tóm tắt các khái niệm dùng ở chương 5 và 6.
 
 ### 4.1. Lớp tích chập và pooling
 
-Lớp tích chập trượt một bộ lọc F×F trên ảnh đầu vào; cùng một bộ lọc dùng chung ở mọi vị trí, nên số tham số không phụ thuộc cỡ ảnh (LeCun và cộng sự 1998). Max pooling lấy giá trị lớn nhất trong mỗi ô 2×2, giảm cạnh đi một nửa, không có tham số. Các công thức dùng cho mọi bảng ở chương 5:
+Lớp tích chập trượt một bộ lọc F×F trên ảnh đầu vào; cùng một bộ lọc dùng chung ở mọi vị trí, nên số tham số không phụ thuộc cỡ ảnh (LeCun và cộng sự 1998). Max pooling lấy giá trị lớn nhất trong mỗi ô 2×2, giảm cạnh đi một nửa, không có tham số. Các công thức dùng cho mọi bảng ở chương 5 (N: cạnh ảnh, F: cỡ bộ lọc, S: stride, P: padding, C: số kênh):
 
-    Kích thước đầu ra:  N_ra = (N_vào + 2P − F) / S + 1          (P: padding, S: stride)
-    Tham số conv:       (F · F · C_vào + 1) · C_ra               (không có +1 nếu bỏ bias)
-    Tham số Linear:     (số_vào + 1) · số_ra
-    Receptive field:    r_ra = r_vào + (k − 1) · j_vào,  j_ra = j_vào · s   (bắt đầu r = 1, j = 1)
+Kích thước đầu ra của conv hoặc pooling:
+
+$$N_{\text{ra}} = \frac{N_{\text{vào}} + 2P - F}{S} + 1$$
+
+Số tham số của lớp conv (bỏ số 1 nếu conv không có bias) và của lớp Linear:
+
+$$\text{Tham số}_{\text{conv}} = (F \cdot F \cdot C_{\text{vào}} + 1) \cdot C_{\text{ra}}, \qquad \text{Tham số}_{\text{Linear}} = (n_{\text{vào}} + 1) \cdot n_{\text{ra}}$$
+
+Receptive field, tính lần lượt qua từng lớp, bắt đầu với $r = 1$, $j = 1$ ($j$ là khoảng cách giữa hai điểm liền nhau của đầu ra, đo bằng pixel ảnh gốc):
+
+$$r_{\text{ra}} = r_{\text{vào}} + (F - 1) \cdot j_{\text{vào}}, \qquad j_{\text{ra}} = j_{\text{vào}} \cdot S$$
 
 Receptive field (RF) là vùng ảnh gốc mà một điểm đầu ra "nhìn thấy". Hai conv 3×3 liền nhau có cùng RF 5 như một conv 5×5 nhưng ít trọng số hơn và có thêm một lần phi tuyến; đây là lập luận của VGG (Simonyan và Zisserman 2014).
 
 ### 4.2. Hàm kích hoạt, lớp FC, global average pooling
 
-- **ReLU** f(x) = max(0, x) không bão hoà ở vùng dương, nên gradient không bị triệt tiêu như sigmoid hay tanh (Nair và Hinton 2010). **LeakyReLU** cho phần âm một độ dốc nhỏ (Maas và cộng sự 2013); **Swish/SiLU** f(x) = x·sigmoid(x) là hàm trơn (Ramachandran và cộng sự 2017).
+- **ReLU** $f(x) = \max(0, x)$ không bão hoà ở vùng dương, nên gradient không bị triệt tiêu như sigmoid hay tanh (Nair và Hinton 2010). **LeakyReLU** cho phần âm một độ dốc nhỏ (Maas và cộng sự 2013); **Swish/SiLU** $f(x) = x \cdot \text{sigmoid}(x)$ là hàm trơn (Ramachandran và cộng sự 2017).
 - **Lớp FC (Linear)** nối mọi đầu vào với mọi đầu ra, nên thường chiếm phần lớn tham số.
 - **Global average pooling (GAP)** lấy trung bình mỗi kênh trên toàn bản đồ đặc trưng, không có tham số; dùng thay cho lớp FC lớn (Lin, Chen và Yan 2014).
 - **Softmax và cross-entropy:** lớp cuối cho 52 điểm (logit); softmax đổi thành xác suất, cross-entropy là −log xác suất của lớp đúng.
@@ -262,19 +269,19 @@ BatchNorm chuẩn hoá đầu ra mỗi kênh về trung bình 0, phương sai 1 
 ### 4.4. Overfitting, dropout, tăng cường dữ liệu
 
 Overfitting là khi mạng khớp train rất tốt nhưng kém trên dữ liệu chưa thấy: train loss tiếp tục giảm trong khi val loss tăng.
-- **Dropout** đặt ngẫu nhiên một phần nơ-ron về 0 lúc train (xác suất p) và nhân phần còn lại với 1/(1 − p); lúc suy diễn không làm gì (Srivastava và cộng sự 2014).
+- **Dropout** đặt ngẫu nhiên một phần nơ-ron về 0 lúc train (xác suất p) và nhân phần còn lại với $1/(1 - p)$; lúc suy diễn không làm gì (Srivastava và cộng sự 2014).
 - **Tăng cường dữ liệu** biến đổi ngẫu nhiên ảnh train (xoay nhẹ, dịch, co giãn, đổi độ sáng) để mạng thấy nhiều biến thể hơn. Ở đây **không lật ảnh**, vì nhiều cặp biển chỉ khác nhau ở chiều trái/phải.
 
 ### 4.5. Kết nối tắt và hiện tượng suy biến
 
-Mạng trơn càng sâu có thể càng khó tối ưu: mạng sâu hơn cho lỗi **trên train** cao hơn mạng nông, gọi là suy biến (degradation). Đây là vấn đề tối ưu, khác overfitting. Kết nối tắt cho mỗi khối học phần dư: y = F(x) + x. Muốn khối "không làm gì" thì chỉ cần F về 0, dễ hơn học ánh xạ đồng nhất qua nhiều lớp (He và cộng sự 2016). Khi số kênh hoặc kích thước đổi, nhánh tắt dùng conv 1×1.
+Mạng trơn càng sâu có thể càng khó tối ưu: mạng sâu hơn cho lỗi **trên train** cao hơn mạng nông, gọi là suy biến (degradation). Đây là vấn đề tối ưu, khác overfitting. Kết nối tắt cho mỗi khối học phần dư: $y = F(x) + x$. Muốn khối "không làm gì" thì chỉ cần F về 0, dễ hơn học ánh xạ đồng nhất qua nhiều lớp (He và cộng sự 2016). Khi số kênh hoặc kích thước đổi, nhánh tắt dùng conv 1×1.
 
 ### 4.6. Khởi tạo trọng số
 
-Trọng số ban đầu quá nhỏ làm tín hiệu nhỏ dần qua từng lớp, quá lớn làm tín hiệu tăng vọt.
-- **Xavier:** phương sai 2/(N_vào + N_ra), giữ phương sai tín hiệu ổn định cho hàm kích hoạt đối xứng (Glorot và Bengio 2010).
-- **He:** phương sai 2/N_vào, bù cho việc ReLU cắt mất nửa âm (He và cộng sự 2015).
-- PyTorch mặc định dùng phân phối đều với phương sai 1/(3·N_vào).
+Trọng số ban đầu quá nhỏ làm tín hiệu nhỏ dần qua từng lớp, quá lớn làm tín hiệu tăng vọt. Dưới đây $n_{\text{vào}}$, $n_{\text{ra}}$ là số đầu vào, đầu ra của một nơ-ron; với conv, $n_{\text{vào}} = F \cdot F \cdot C_{\text{vào}}$.
+- **Xavier:** phương sai $2/(n_{\text{vào}} + n_{\text{ra}})$, giữ phương sai tín hiệu ổn định cho hàm kích hoạt đối xứng (Glorot và Bengio 2010).
+- **He:** phương sai $2/n_{\text{vào}}$, bù cho việc ReLU cắt mất nửa âm (He và cộng sự 2015).
+- PyTorch mặc định dùng phân phối đều với phương sai $1/(3 n_{\text{vào}})$.
 
 ### 4.7. Thuật toán tối ưu và lịch learning rate
 
@@ -297,6 +304,14 @@ Trọng số ban đầu quá nhỏ làm tín hiệu nhỏ dần qua từng lớp
 ### 5.1. Cách làm
 
 **Đầu vào của mạng phân loại.** Mỗi box được cắt thành ảnh vuông, tâm là tâm box, cạnh bằng 1,2 lần cạnh dài box (để biển không bị méo), rồi đưa về 64×64. Có 5621 ảnh cắt train, 1078 val, 1630 test. Ảnh được chuẩn hoá bằng mean và std tính trên train. Cách này chỉ dùng cho mạng phân loại; YOLO nhận nguyên khung hình.
+
+**Vì sao 64×64.** Cạnh dài của box có trung vị 36 px, nên ảnh cắt (cạnh bằng 1,2 lần cạnh dài box) có cạnh ≤ 64 px ở 71,4% số biển. Đưa về 64×64 thì chỉ 28,6% số ảnh cắt bị thu nhỏ (mất chi tiết); phần còn lại được giữ nguyên hoặc phóng to. Nếu dùng 32×32 như LeNet-5 gốc thì 67,9% số ảnh cắt bị thu nhỏ. Ảnh lớn hơn 64×64 thì với phần lớn biển chỉ là phóng to thêm, tốn tính toán mà không thêm thông tin.
+
+**Các quy ước dùng chung cho các mạng từ VGG trở đi** (LeNet giữ cấu trúc gốc: conv 5×5 không padding, 6 và 16 kênh):
+- Conv 3×3, padding 1: giữ nguyên cạnh ảnh. Chỉ max pooling (VGG) hoặc conv stride 2 (mạng trơn, ResNet) mới làm cạnh giảm một nửa.
+- Mỗi lần cạnh giảm một nửa thì số kênh tăng gấp đôi (32 → 64 → 128 → 256), theo VGG và ResNet. Lý do: giữ số phép tính của mỗi tầng gần như nhau (He và cộng sự 2016, mục 3.3). Đo trên mạng trơn 9 conv: tầng 2, 3, 4 đều tốn 56,6 triệu phép nhân-cộng mỗi ảnh.
+- Số kênh khởi đầu 32 được giữ cố định ở các mạng này; nhóm không thử độ rộng khác.
+- Conv đặt ngay trước BatchNorm thì bỏ bias (mục 4.3).
 
 **Cấu hình chung:** Adam, lr 1e-3, batch 128, 30 epoch, cross-entropy, train trên GPU của MacBook M2. Chọn epoch có val macro-F1 cao nhất.
 
@@ -358,7 +373,18 @@ Mọi số tham số dưới đây được tính tay theo công thức ở mụ
 
 ### 5.4. VGG + BatchNorm
 
-Mỗi conv thành [conv 3×3 không bias → BatchNorm → ReLU]. Tổng **2.398.228** tham số: bỏ 448 bias, thêm 896 tham số γ, β.
+Chỉ đổi một yếu tố so với VGG nhỏ: mỗi conv thành [conv 3×3 không bias → BatchNorm → ReLU]. Kích thước đầu ra, receptive field và phần FC giữ nguyên.
+
+| Phần | Đầu ra | Conv (không bias) | BN (γ, β) |
+|---|---|---:|---:|
+| Khối 1: 2 × [conv 3×3 → BN → ReLU], 3→32→32, rồi MaxPool 2 | 32×32×32 | 864 + 9.216 | 64 + 64 |
+| Khối 2: như trên, 32→64→64 | 64×16×16 | 18.432 + 36.864 | 128 + 128 |
+| Khối 3: như trên, 64→128→128 | 128×8×8 | 73.728 + 147.456 | 256 + 256 |
+| Flatten, FC 8192→256, FC 256→52 (như VGG nhỏ) | 52 | FC: 2.110.772 | |
+| **Tổng 2.398.228** | | 286.560 | 896 |
+
+- So với VGG nhỏ: bỏ 448 bias, thêm 896 tham số γ, β; tổng chỉ tăng 448 (0,02%). Nếu kết quả khác thì là do cách chuẩn hoá, không phải do thêm tham số.
+- Mỗi BN còn lưu running mean, running var (896 số, không học bằng gradient), dùng lúc suy diễn (mục 4.3).
 
 **Kết quả** (val): **0,6044 ± 0,0141**. Độ lệch chuẩn giảm gần một nửa so với VGG nhỏ, và mạng hội tụ nhanh hơn: val macro-F1 sau epoch đầu là 0,306, so với 0,184. Overfitting vẫn còn: khoảng cách train acc − val acc là 0,227.
 
@@ -385,7 +411,15 @@ Xuất phát từ VGG + BatchNorm, thử ba bản: thêm dropout (p = 0,5, trư�
 
 ### 5.6. Mạng trơn và ResNet 9 conv
 
-Ba mạng cùng khung: conv đầu 3→32; bốn tầng 32, 64, 128, 256 kênh; tầng 2–4 giảm cạnh bằng conv stride 2 (64 → 32 → 16 → 8); global average pooling → FC 256→52.
+**Câu hỏi của bước này:** mạng trơn sâu hơn có tệ hơn ngay trên train không (suy biến, mục 4.5), và kết nối tắt có sửa được không? Để trả lời, nhóm xây ba mạng cùng khung, mỗi cặp chỉ khác một yếu tố:
+- Mạng trơn 5 conv và mạng trơn 9 conv chỉ khác độ sâu.
+- Mạng trơn 9 conv và ResNet 9 conv chỉ khác kết nối tắt.
+
+**Khung chung:** conv đầu 3→32; bốn tầng 32, 64, 128, 256 kênh; tầng 2–4 giảm cạnh bằng conv stride 2 (64 → 32 → 16 → 8); global average pooling → FC 256→52.
+- **Conv stride 2 thay cho max pooling:** như ResNet (He và cộng sự 2016, mục 3.3), mạng tự học cách thu nhỏ thay vì luôn lấy giá trị lớn nhất.
+- **Bốn tầng:** cạnh cuối là 8, và receptive field cuối của mạng 9 conv là 49 px, phủ phần lớn ảnh 64×64.
+- **GAP thay cho FC 8192→256:** bỏ 2,1 triệu tham số FC, để số tham số nằm ở phần conv, là phần bước này muốn so.
+- So với VGG, khung này đổi nhiều thứ cùng lúc (stride 2, GAP, bốn tầng). Vì vậy so sánh sạch là giữa ba mạng cùng khung, không phải giữa VGG và ResNet.
 
 | Mạng | Mỗi tầng | Số conv | Tham số | Val macro-F1 |
 |---|---|---:|---:|---|
@@ -407,7 +441,31 @@ Bảng từng lớp của mạng trơn 9 conv (mọi conv 3×3, padding 1, có B
 | | **Tổng** | | **1.195.860** | |
 
 - Nhờ GAP, lớp FC cuối chỉ còn 13.364 tham số, thay cho 2,1 triệu ở VGG; 98,7% tham số nằm ở conv.
-- ResNet 9 conv thêm 43.904 tham số cho các nhánh tắt conv 1×1.
+- **Mạng trơn 5 conv** chỉ giữ conv đầu của mỗi tầng (lớp 1, 2, 4, 6, 8 ở bảng trên): conv 397.152 + BN 1.024 + FC 13.364 = **411.540** tham số. Receptive field cuối chỉ 19 px, so với 49 px của mạng 9 conv.
+
+**ResNet 9 conv (mạng chốt).** Giữ nguyên 9 conv của mạng trơn 9 conv, ghép hai conv của mỗi tầng thành một **khối dư** và thêm nhánh tắt (Hình 3):
+
+| Phần | Nhánh chính: conv + BN | Nhánh tắt | Đầu ra | Tham số |
+|---|---|---|---|---:|
+| Conv đầu 3→32 + BN + ReLU | 864 + 64 | | 32×64×64 | 928 |
+| Tầng 1: khối dư, 32→32 | (9.216 + 64) + (9.216 + 64) | x, giữ nguyên (0) | 32×64×64 | 18.560 |
+| Tầng 2: khối dư, 32→64, stride 2 | (18.432 + 128) + (36.864 + 128) | conv 1×1 s2 + BN: 2.048 + 128 | 64×32×32 | 57.728 |
+| Tầng 3: khối dư, 64→128, stride 2 | (73.728 + 256) + (147.456 + 256) | 8.192 + 256 | 128×16×16 | 230.144 |
+| Tầng 4: khối dư, 128→256, stride 2 | (294.912 + 512) + (589.824 + 512) | 32.768 + 512 | 256×8×8 | 919.040 |
+| GAP → FC 256→52 | | | 52 | 13.364 |
+| **Tổng** | | **43.904** | | **1.239.764** |
+
+- **Mỗi khối dư** tính $y = \text{ReLU}(F(x) + \text{tắt}(x))$, trong đó $F$ là conv 3×3 → BN → ReLU → conv 3×3 → BN. ReLU cuối đặt sau phép cộng, như bài báo ResNet. Phép cộng không có tham số.
+- **Nhánh tắt:** tầng 1 không đổi số kênh và cạnh, nên cộng thẳng x. Tầng 2–4 đổi cả hai, nên x phải qua conv 1×1 stride 2 + BN để cùng kích thước (He và cộng sự 2016 gọi là phương án B).
+- Nhánh tắt thêm 43.904 tham số, tức 3,7% so với mạng trơn 9 conv. Đây là khác biệt thứ hai, nhỏ, giữa hai mạng.
+- **Mỗi tầng một khối dư** để có đúng 9 conv như mạng trơn 9 conv.
+- Một ảnh tốn khoảng 255 triệu phép nhân-cộng, so với 249 triệu của mạng trơn 9 conv.
+
+![Hình 3](hinh_v2/h16_resnet9.png)
+
+*Hình 3. (a) Toàn mạng ResNet 9 conv, kích thước đầu ra và số tham số từng phần. (b) và (c) Tầng 2 của mạng trơn 9 conv và của ResNet 9 conv: cùng hai conv 3×3, ResNet thêm nhánh tắt conv 1×1.*
+
+**Kết quả:**
 - **Ở 9 conv chưa có suy biến:** mạng trơn 9 conv có train loss thấp hơn mạng trơn 5 conv ở mọi epoch (0,029 so với 0,174 ở epoch 30). Kết nối tắt chỉ giúp hội tụ nhanh hơn ở vài epoch đầu.
 - **Chọn ResNet 9 conv làm mạng chốt:** VGG-BN + tăng cường, mạng trơn 9 conv và ResNet 9 conv hoà trên val; ResNet 9 conv có độ lệch chuẩn nhỏ nhất và chỉ có một nửa số tham số của VGG.
 
@@ -439,20 +497,27 @@ Ensemble hơn trung bình các thành viên 0,018–0,039, đổi lại phải t
 
 ### 5.9. Thử thêm sau khi chấm test
 
-Phần này làm sau khi đã chấm test, nên **chỉ báo val** và không đổi mạng chốt (Hình 3).
+Phần này làm sau khi đã chấm test, nên **chỉ báo val** và không đổi mạng chốt (Hình 4).
 
 - **Khởi tạo** (mục 4.6): He 0,6305, Xavier 0,6643, so với mặc định 0,6517: hoà. Khởi tạo chuẩn N(0; 0,01) kém 0,047 và học chậm hơn. Trên VGG không có BatchNorm, khởi tạo này làm gradient ở conv đầu chỉ còn khoảng 6·10⁻⁶; BatchNorm làm cách khởi tạo bớt quan trọng.
 - **Hàm kích hoạt:** LeakyReLU 0,6683 hoà với ReLU; Swish 0,6970, hơn 0,045 nhưng chưa chắc với 3 seed.
-- **Mạng 33 conv** (số khối mỗi tầng 3, 4, 6, 3 như ResNet-34): mạng trơn 33 conv **có suy biến**, train loss sạch 0,094 so với 0,015 của mạng trơn 9 conv; ResNet 33 conv thì không (0,037). Trên val, ResNet 33 conv đạt 0,737, cao hơn mạng chốt (Hình 4).
+- **Mạng 33 conv:** ở 9 conv chưa thấy suy biến, nên nhóm thử mạng sâu hơn hẳn. Cùng khung bốn tầng 32–256 kênh, nhưng số khối mỗi tầng là 3, 4, 6, 3 như ResNet-34 (He và cộng sự 2016, Bảng 1): 1 + 2·16 = 33 conv 3×3. Khối đầu của tầng 2–4 có stride 2. Nhánh tắt conv 1×1 chỉ có ở ba khối đó, nên vẫn chỉ thêm 43.904 tham số.
+
+  | Mạng | Tham số | Phép nhân-cộng mỗi ảnh | Train loss sạch | Val macro-F1 |
+  |---|---:|---:|---:|---|
+  | Mạng trơn 33 conv | 5.293.396 | 1,15 tỉ | 0,094 | 0,7272 ± 0,1011 |
+  | ResNet 33 conv | 5.337.300 | 1,16 tỉ | 0,037 | 0,7367 ± 0,0384 |
+
+  Mạng trơn 33 conv **có suy biến**: train loss sạch 0,094, cao hơn 0,015 của mạng trơn 9 conv. ResNet 33 conv thì không. Mạng trơn 33 conv còn dao động rất mạnh giữa các seed (độ lệch chuẩn 0,10). Trên val, ResNet 33 conv đạt 0,737, cao hơn mạng chốt (Hình 5).
 - **Đổi cách chia tập** (chạy lại thuật toán chia với 2 seed khác): test macro-F1 0,497 / 0,522 / 0,516, chênh nhau không hơn chênh giữa các seed.
 
-![Hình 3](hinh_v2/h14_lam_them.png)
+![Hình 4](hinh_v2/h14_lam_them.png)
 
-*Hình 3. Trái: các bản thử thêm trên ResNet 9 conv (val, 35 lớp). Phải: ba cách chia tập.*
+*Hình 4. Trái: các bản thử thêm trên ResNet 9 conv (val, 35 lớp). Phải: ba cách chia tập.*
 
-![Hình 4](hinh_v2/h9_a4_rat_sau.png)
+![Hình 5](hinh_v2/h9_a4_rat_sau.png)
 
-*Hình 4. Mạng trơn 33 conv (cam) có train loss cao hơn hẳn mạng trơn 9 conv ở mọi epoch; ResNet 33 conv (vàng) thì không.*
+*Hình 5. Mạng trơn 33 conv (cam) có train loss cao hơn hẳn mạng trơn 9 conv ở mọi epoch; ResNet 33 conv (vàng) thì không.*
 
 ### 5.10. YOLOv8s
 
@@ -462,7 +527,22 @@ Phần này làm sau khi đã chấm test, nên **chỉ báo val** và không đ
 | Ảnh | Cỡ 960, không lật |
 | Huấn luyện | SGD lr 0,01, momentum 0,937, batch 16, 100 epoch, 3 seed, GPU Tesla T4 trên Kaggle |
 
-- Chọn cỡ ảnh 960 vì ở 640, gần 10% box có cạnh ngắn dưới 8 px, nhỏ hơn bước lưới nhỏ nhất của YOLOv8.
+**Kiến trúc.** YOLOv8s là bản "s" của cấu hình `yolov8.yaml` (độ sâu 0,33 và độ rộng 0,50 so với cấu hình gốc, tức bản "l"). Mạng gồm ba phần:
+
+| Phần | Làm gì | Gồm | Tham số |
+|---|---|---|---:|
+| Backbone | Trích đặc trưng, thu nhỏ ảnh 5 lần stride 2 (960 → 30) | Conv 3×3 stride 2 xen kẽ khối C2f; SPPF ở cuối | 5.079.712 |
+| Neck | Trộn đặc trưng ở 3 tỉ lệ: phóng to rồi ghép với đặc trưng nông hơn, sau đó thu nhỏ rồi ghép lại | Upsample, Concat, C2f, conv stride 2 | 3.939.840 |
+| Head (Detect) | Mỗi ô của 3 lưới dự đoán box và điểm của 52 lớp, bằng hai nhánh riêng | Ở mỗi tỉ lệ một nhánh box và một nhánh lớp; cộng cả 3 tỉ lệ: box 639.936, lớp 1.496.220, và 16 trọng số cố định của DFL | 2.136.172 |
+| **Tổng** | | | **11.155.724** |
+
+- **C2f:** chia kênh làm hai, cho một nửa qua một hay hai khối bottleneck (ở backbone có kết nối tắt), rồi nối mọi đầu ra lại. **SPPF:** max pool 5×5 ba lần liên tiếp rồi nối lại, để mỗi điểm nhìn được vùng rộng hơn.
+- **Ba lưới đầu ra** ở cỡ 960: 120×120 (bước 8 px), 60×60 (16 px) và 30×30 (32 px), tổng 18.900 ô. Lưới bước 8 lo biển nhỏ, lưới bước 32 lo biển lớn.
+- **Không dùng anchor:** mỗi ô dự đoán khoảng cách từ tâm ô tới 4 cạnh box. Mỗi khoảng cách được dự đoán dưới dạng phân phối trên 16 giá trị (DFL), nên nhánh box ra 64 kênh; nhánh lớp ra 52 kênh.
+- Các con số trên lấy bằng cách dựng mạng từ `yolov8s.yaml` với 52 lớp trong Ultralytics 8.4.191, không tải trọng số.
+
+**Ghi chú về cách train:**
+- Chọn cỡ ảnh 960 vì ở 640, gần 10% box có cạnh ngắn dưới 8 px, nhỏ hơn một ô của lưới nhỏ nhất (bước 8 px).
 - Ultralytics tự tải một bộ trọng số đã học trước để kiểm tra chế độ fp16; nhóm tắt bước này để không dùng trọng số nào có sẵn.
 
 ---
@@ -483,9 +563,9 @@ Test chấm một lần, macro-F1 trên 41 lớp.
 | Ensemble 3 seed | 3.719.292 | 0,6734 | 0,5190 |
 | **Ensemble 3 kiến trúc** | 4.833.852 | 0,6954 ± 0,0287 | **0,5439 ± 0,0437** |
 
-![Hình 5](hinh_v2/h5_val_test.png)
+![Hình 6](hinh_v2/h5_val_test.png)
 
-*Hình 5. Val (35 lớp) và test (41 lớp) macro-F1. Thanh sai số là ± một độ lệch chuẩn qua 3 seed.*
+*Hình 6. Val (35 lớp) và test (41 lớp) macro-F1. Thanh sai số là ± một độ lệch chuẩn qua 3 seed.*
 
 - Test tăng gần như theo thứ tự xây mạng, nhưng mỗi bước liền kề chỉ hơn nhau cỡ một độ lệch chuẩn.
 - **Test thấp hơn val 0,14–0,19 ở mọi mạng:** 6 lớp có ở test mà không có ở val; test là các cảnh khác val; và val được chọn ở điểm cao nhất của một đường dao động nên lạc quan.
@@ -499,17 +579,17 @@ Test chấm một lần, macro-F1 trên 41 lớp.
 | 2 | 0,4706 | 0,4628 | 0,3284 | 0,599 | 0,422 |
 | **TB ± std** | 0,466 ± 0,014 | 0,468 ± 0,032 | **0,343 ± 0,034** | 0,699 ± 0,089 | 0,401 ± 0,020 |
 
-![Hình 6](hinh_v2/h8_b0.png)
+![Hình 7](hinh_v2/h8_b0.png)
 
-*Hình 6. YOLOv8s: val mAP50-95 theo epoch (trái) và loss phân loại của train và val (phải), 3 seed.*
+*Hình 7. YOLOv8s: val mAP50-95 theo epoch (trái) và loss phân loại của train và val (phải), 3 seed.*
 
 - Recall test chỉ 0,40: YOLOv8s bỏ sót khoảng 60% biển; biển nó báo thì phần lớn đúng (precision 0,70).
 - Seed 0 cao hơn trung bình 0,038: nếu chỉ chạy một seed thì đã báo cao.
-- **Hai mạng khó ở cùng những lớp:** tương quan giữa AP từng lớp của YOLOv8s và recall từng lớp của ResNet 9 conv là 0,80 (Hình 7).
+- **Hai mạng khó ở cùng những lớp:** tương quan giữa AP từng lớp của YOLOv8s và recall từng lớp của ResNet 9 conv là 0,80 (Hình 8).
 
-![Hình 7](hinh_v2/h13_b0_vs_a4.png)
+![Hình 8](hinh_v2/h13_b0_vs_a4.png)
 
-*Hình 7. Mỗi điểm là một lớp có ở test. Trục ngang: recall của ResNet 9 conv; trục dọc: AP50-95 của YOLOv8s.*
+*Hình 8. Mỗi điểm là một lớp có ở test. Trục ngang: recall của ResNet 9 conv; trục dọc: AP50-95 của YOLOv8s.*
 
 ### 6.3. Chia theo nhóm frame so với chia ngẫu nhiên
 
@@ -521,17 +601,17 @@ Train cùng mạng VGG + BN trên hai cách chia, cùng ảnh, cùng nhãn.
 | Val macro-F1 (35 lớp chung) | 0,6044 ± 0,0141 | 0,9503 ± 0,0162 |
 | **Test macro-F1 (41 lớp chung)** | **0,4667 ± 0,0408** | **0,9628 ± 0,0056** |
 
-![Hình 8](hinh_v2/h6_tn5.png)
+![Hình 9](hinh_v2/h6_tn5.png)
 
-*Hình 8. Cùng mạng, cùng nhãn, cùng cách train, chỉ khác cách chia.*
+*Hình 9. Cùng mạng, cùng nhãn, cùng cách train, chỉ khác cách chia.*
 
 Chia ngẫu nhiên thổi phồng điểm test thêm khoảng 0,50: mạng không nhận biển tốt hơn, nó chỉ nhớ cảnh. Khi chia ngẫu nhiên, khoảng cách train và val chỉ 0,025, nên cũng không thấy được overfitting.
 
 ### 6.4. Mạng nhầm ở đâu, vì sao
 
-![Hình 9](hinh_v2/h7_cm_test.png)
+![Hình 10](hinh_v2/h7_cm_test.png)
 
-*Hình 9. Confusion matrix trên test của ResNet 9 conv, cộng 3 seed, chuẩn hoá theo hàng. Số đỏ ở trục ngang là lớp không có ở test.*
+*Hình 10. Confusion matrix trên test của ResNet 9 conv, cộng 3 seed, chuẩn hoá theo hàng. Số đỏ ở trục ngang là lớp không có ở test.*
 
 | Lớp thật → dự đoán | % ảnh của lớp thật |
 |---|---|
@@ -542,11 +622,11 @@ Chia ngẫu nhiên thổi phồng điểm test thêm khoảng 0,50: mạng khôn
 
 - Ở các nhóm biển khung tròn đỏ (cấm rẽ, cấm xe, giới hạn tốc độ), một nửa đến ba phần tư số lỗi là nhầm sang lớp cùng nhóm.
 - **Cỡ ảnh không giải thích được lỗi:** box nhỏ nhất (≤ 12 px) có accuracy 0,700, box lớn nhất (> 48 px) 0,633.
-- **Lỗi bám theo cảnh quay** (Hình 10): 25 lớp chỉ có 1 cảnh ở test có recall trung bình 0,42; 16 lớp có từ 2 cảnh trở lên đạt 0,82. Lớp chỉ có 1 cảnh thường đúng hết hoặc sai hết. Số mẫu thật sự của một lớp gần với số cảnh quay hơn là số ảnh.
+- **Lỗi bám theo cảnh quay** (Hình 11): 25 lớp chỉ có 1 cảnh ở test có recall trung bình 0,42; 16 lớp có từ 2 cảnh trở lên đạt 0,82. Lớp chỉ có 1 cảnh thường đúng hết hoặc sai hết. Số mẫu thật sự của một lớp gần với số cảnh quay hơn là số ảnh.
 
-![Hình 10](hinh_v2/h12_recall_tung_lop.png)
+![Hình 11](hinh_v2/h12_recall_tung_lop.png)
 
-*Hình 10. Recall từng lớp trên test (trung bình 3 seed). Màu cam: lớp chỉ có 1 cảnh quay ở test.*
+*Hình 11. Recall từng lớp trên test (trung bình 3 seed). Màu cam: lớp chỉ có 1 cảnh quay ở test.*
 
 ### 6.5. Ảnh không có biển
 
@@ -554,9 +634,9 @@ Cắt ngẫu nhiên 500 vùng nền không chạm box nào từ ảnh test, đư
 - **23–32% vùng nền bị gán một loại biển với xác suất trên 0,9** (tuỳ seed): mạng 52 lớp không có lớp "không phải biển".
 - Dùng ngưỡng MSP để lọc không đủ: AUROC chỉ 0,73–0,76.
 
-![Hình 11](hinh_v2/h15_ood_msp.png)
+![Hình 12](hinh_v2/h15_ood_msp.png)
 
-*Hình 11. Phân bố MSP của biển thật và vùng nền trên test, gộp 3 seed. Đường nét đứt là ngưỡng 0,9.*
+*Hình 12. Phân bố MSP của biển thật và vùng nền trên test, gộp 3 seed. Đường nét đứt là ngưỡng 0,9.*
 
 ---
 
