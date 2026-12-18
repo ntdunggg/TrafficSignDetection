@@ -7,6 +7,7 @@ Mục lục là trường TOC của Word. Mở file lần đầu, Word hỏi "c�
 mục lục → Update Field → Update entire table) để ra số trang.
 
 Dùng (từ gốc repo): python bao_cao/tao_word.py   → bao_cao/bao_cao.docx
+                    python bao_cao/tao_word.py --nguon bao_cao/bao_cao_v2.md --ra bao_cao/bao_cao_v2.docx
 """
 import os
 import re
@@ -275,7 +276,12 @@ def bia(doc, ten_de_tai, thong_tin, thanh_vien):
 
 # ------------------------------------------------------------------ chính
 def main():
-    md = open(NGUON, encoding="utf-8").read()
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--nguon", default=NGUON, help="file Markdown nguồn (mặc định bao_cao/bao_cao.md)")
+    ap.add_argument("--ra", default=RA, help="file Word ra (mặc định bao_cao/bao_cao.docx)")
+    args = ap.parse_args()
+    md = open(args.nguon, encoding="utf-8").read()
     ten = re.search(r"^# (.+)$", md, flags=re.M).group(1)
     # bỏ phần đầu của bản Markdown (tiêu đề, bảng mã nguồn, mục lục Markdown): bản Word có bìa và mục lục riêng
     quy_uoc = md[md.index("**Quy ước số liệu.**"):md.index("---", md.index("**Quy ước số liệu.**"))]
@@ -400,8 +406,8 @@ def main():
     doc.core_properties.title = ten
     doc.core_properties.author = "Nhóm 15"
     doc.core_properties.last_modified_by = "Nhóm 15"
-    doc.save(RA)
-    print("Đã ghi", RA)
+    doc.save(args.ra)
+    print("Đã ghi", args.ra)
 
 
 if __name__ == "__main__":
