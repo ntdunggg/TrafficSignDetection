@@ -14,7 +14,7 @@ import re
 
 from docx import Document
 from docx.enum.section import WD_SECTION
-from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -83,8 +83,108 @@ def ke_duoi(paragraph):
     ppr.append(b)
 
 
+# ------------------------------------------------------------------ công thức: LaTeX → phương trình Word (OMML)
+# Chỉ hiểu một phần nhỏ của LaTeX, đủ cho các công thức trong báo cáo: \frac{}{}, x_{}, x^{}, \text{},
+# \cdot, \times, \quad, \qquad, \max, \log, \sigma, nhóm {}. Phương trình Word sửa được trong Word như gõ tay.
+KY_HIEU = {"cdot": "·", "times": "×", "quad": " ", "qquad": "  ", "sigma": "σ", "gamma": "γ",
+           "beta": "β", "le": "≤", "ge": "≥", ",": " "}
+HAM = {"max", "min", "log", "exp"}
+
+
+def _m(tag, *con):
+    e = OxmlElement("m:" + tag)
+    for c in con:
+        e.append(c)
+    return e
+
+
+def _m_run(chu, co, dung=False):
+    """Một run trong phương trình. dung=True: chữ thường (không nghiêng), font của thân bài."""
+    r = _m("r")
+    if dung:
+        r.append(_m("rPr", OxmlElement("m:nor")))
+    rpr = OxmlElement("w:rPr")
+    rf = OxmlElement("w:rFonts")
+    for k in ("w:ascii", "w:hAnsi", "w:cs"):
+        rf.set(qn(k), FONT if dung else "Cambria Math")
+    rpr.append(rf)
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), str(int(co * 2)))
+    rpr.append(sz)
+    r.append(rpr)
+    t = OxmlElement("m:t")
+    t.set(qn("xml:space"), "preserve")
+    t.text = chu
+    r.append(t)
+    return r
+
+
+def tex_omml(tex, co=CO):
+    """Chuỗi LaTeX → phần tử m:oMath."""
+    def nhom(i):
+        # một nhóm {…} hoặc một ký tự / một lệnh
+        while tex[i] == " ":
+            i += 1
+        if tex[i] == "{":
+            e, i = day(i + 1)
+            return e, i + 1
+        return day(i, mot=True)
+
+    def day(i, mot=False):
+        ra = []
+        while i < len(tex) and tex[i] != "}":
+            c = tex[i]
+            if c == " ":
+                i += 1
+                continue
+            if c in "_^":
+                coso = ra.pop() if ra else _m_run("", co)
+                chi, i = nhom(i + 1)
+                ten = "sSub" if c == "_" else "sSup"
+                ra.append(_m(ten, _m("e", coso), _m("sub" if c == "_" else "sup", *chi)))
+            elif c == "\\":
+                m = re.match(r"\\([A-Za-z]+|.)", tex[i:])
+                lenh, i = m.group(1), i + len(m.group(0))
+                if lenh == "frac":
+                    tu, i = nhom(i)
+                    mau, i = nhom(i)
+                    ra.append(_m("f", _m("num", *tu), _m("den", *mau)))
+                elif lenh == "text":
+                    j = tex.index("}", i)
+                    ra.append(_m_run(tex[tex.index("{", i) + 1:j], co, dung=True))
+                    i = j + 1
+                elif lenh in HAM:
+                    ra.append(_m_run(lenh, co, dung=True))
+                elif lenh in ("left", "right"):
+                    pass
+                else:
+                    ra.append(_m_run(KY_HIEU.get(lenh, lenh), co))
+            elif c == "{":
+                e, i = day(i + 1)
+                ra.extend(e)
+                i += 1
+            else:
+                ra.append(_m_run({"-": "−"}.get(c, c), co))
+                i += 1
+            if mot and ra:
+                return ra, i
+        return ra, i
+
+    e, _ = day(0)
+    return _m("oMath", *e)
+
+
+def cong_thuc(doc, tex):
+    """Phương trình đứng riêng một dòng, căn giữa."""
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(6)
+    p._element.append(_m("oMathPara", tex_omml(tex)))
+    return p
+
+
 # ------------------------------------------------------------------ chữ trong dòng
-INLINE = re.compile(r"(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
+INLINE = re.compile(r"(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\)|\$[^$]+\$|<img [^>]+>)")
 
 
 def them_chu(p, text, co=CO, dam=False, nghieng=False):
@@ -92,6 +192,13 @@ def them_chu(p, text, co=CO, dam=False, nghieng=False):
         if not phan:
             continue
         d, n, code = dam, nghieng, False
+        if phan.startswith("$") and phan.endswith("$") and len(phan) > 2:
+            p._element.append(tex_omml(phan[1:-1], co))
+            continue
+        if phan.startswith("<img "):
+            anh = re.search(r'src="([^"]+)"', phan).group(1)
+            p.add_run().add_picture(os.path.join(GOC, anh), height=Cm(1.1))
+            continue
         if phan.startswith("**") and phan.endswith("**") and len(phan) > 4:
             phan, d = phan[2:-2], True
         elif phan.startswith("`") and phan.endswith("`"):
@@ -154,7 +261,7 @@ def bang(doc, dong):
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False
     # cột rộng theo độ dài chữ dài nhất (có trần và sàn), cộng lại bằng bề rộng phần chữ
-    sach = [[re.sub(r"[*`]", "", c) for c in r] for r in rows]
+    sach = [[re.sub(r"[*`]", "", re.sub(r"<img [^>]+>", "xxxx", c)) for c in r] for r in rows]
     # sàn: đủ chỗ cho từ dài nhất của cột (không bẻ "342.056" hay "Bậc"); phần còn lại chia theo độ dài chữ
     tu = [max(len(w) for r in sach for w in (r[j].split() or [""])) for j in range(n)]
     san = [0.22 * max(3, t) + 0.35 for t in tu]
@@ -179,8 +286,14 @@ def bang(doc, dong):
             p.paragraph_format.space_after = Pt(0)
             if i and can_phai[j]:
                 p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            if c.startswith("<img "):
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            if any(x.startswith("<img ") for x in r):  # hàng có ảnh: mọi ô căn giữa theo chiều dọc
+                cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
             if i == 0:
                 to_nen(cell, XAM)
+            if len(rows) <= 10 and i < len(rows) - 1:  # bảng ngắn: không cắt đôi qua hai trang
+                p.paragraph_format.keep_with_next = True
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
@@ -370,6 +483,10 @@ def main():
                         muc_danh_sach(doc, x[2:], 0)
                     elif x:
                         doan(doc, x)
+            i += 1
+            continue
+        if s.startswith("$$") and s.endswith("$$") and len(s) > 4:
+            cong_thuc(doc, s[2:-2].strip())
             i += 1
             continue
         if s.startswith("|"):

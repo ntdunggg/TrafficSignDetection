@@ -14,8 +14,10 @@ import re
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import nsdecls
 from pptx.util import Inches, Pt
 
 GOC = os.path.dirname(os.path.abspath(__file__))
@@ -80,7 +82,14 @@ def chu(s, x, y, w, h, doan, co=16, mau=TRANG, dam=False, font=THAN, can=PP_ALIG
             r.font.bold = o.get("dam", dam)
             r.font.italic = o.get("nghieng", nghieng)
             r.font.color.rgb = rgb(o.get("mau", mau))
+            if o.get("duoi"):  # chỉ số dưới
+                r._r.get_or_add_rPr().set("baseline", "-25000")
     return tb
+
+
+def cong_thuc(chuoi, mau=TRANG):
+    """'N_{ra} = …' → các phần cho chu(), trong đó _{…} thành chỉ số dưới."""
+    return [(t, {"duoi": i % 2 == 1, "mau": mau}) for i, t in enumerate(re.split(r"_\{([^}]*)\}", chuoi)) if t]
 
 
 def gach(s, x, y, w, h, muc, co=15, mau=TRANG, cach=8):
@@ -130,6 +139,42 @@ def hinh(s, ten, x, y, w=None, h=None):
     s.shapes.add_picture(p, Inches(xx), Inches(yy), Inches(ww), Inches(hh))
 
 
+def duong(s, *diem, mau=MO, day=1.75):
+    """Đường gấp khúc qua các điểm (x, y), mũi tên ở điểm cuối."""
+    for i, ((x0, y0), (x1, y1)) in enumerate(zip(diem, diem[1:])):
+        c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x0), Inches(y0), Inches(x1), Inches(y1))
+        c.line.color.rgb = rgb(mau)
+        c.line.width = Pt(day)
+        if i == len(diem) - 2:
+            c.line._get_or_add_ln().append(parse_xml(f'<a:tailEnd {nsdecls("a")} type="triangle"/>'))
+
+
+def o(s, x, y, w, h, dong, mau=THE, vien="24558F", co=14):
+    """Hộp có chữ căn giữa; dòng đầu đậm, các dòng sau nhạt hơn."""
+    hop(s, x, y, w, h, mau, vien=vien)
+    chu(s, x + 0.05, y, w - 0.1, h, [[(d, {"dam": i == 0, "mau": TRANG if i == 0 else XANH_NHAT, "co": co - (i > 0)})]
+                                     for i, d in enumerate(dong)], can=PP_ALIGN.CENTER, doc=MSO_ANCHOR.MIDDLE, cach=0)
+
+
+def bang_slide(s, x, y, cot, hang, cao=0.55, co=14, dam=(), phai=()):
+    """Bảng: hàng đầu là tiêu đề; dam: chỉ số hàng in đậm; phai: chỉ số cột căn phải."""
+    tb = s.shapes.add_table(len(hang), len(cot), Inches(x), Inches(y), Inches(sum(cot)), Inches(cao * len(hang))).table
+    for j, w in enumerate(cot):
+        tb.columns[j].width = Inches(w)
+    for i, r in enumerate(hang):
+        for j, v in enumerate(r):
+            c = tb.cell(i, j)
+            c.fill.solid()
+            c.fill.fore_color.rgb = rgb("24558F" if i == 0 else ("1B4170" if i in dam else THE))
+            c.vertical_anchor = MSO_ANCHOR.MIDDLE
+            q = c.text_frame.paragraphs[0]
+            q.text = v
+            q.alignment = PP_ALIGN.RIGHT if i and j in phai else PP_ALIGN.LEFT
+            for run in q.runs:
+                run.font.size, run.font.name, run.font.bold = Pt(co), THAN, i == 0 or i in dam
+                run.font.color.rgb = rgb(TRANG)
+
+
 def so_lon(s, x, y, w, so, nhan, mau=CAM, co=38):
     hop(s, x, y, w, 1.55)
     chu(s, x + 0.25, y + 0.18, w - 0.5, 0.75, so, co=co, mau=mau, dam=True, font=TIEU_DE)
@@ -159,12 +204,12 @@ chu(s, 0.6, 0.75, 12.1, 1.1, ["Nhận diện biển báo giao thông Việt Nam"
 chu(s, 0.6, 1.95, 12.1, 0.4, f"{THONG_TIN['Nhóm sinh viên thực hiện']}  ·  Giảng viên hướng dẫn: "
     f"{THONG_TIN['Giảng viên hướng dẫn']}", co=16, mau=CAM)
 chu(s, 0.6, 2.6, 12.1, 0.45, "Phân công công việc và đánh giá của nhóm về kết quả thực hiện", co=19, dam=True)
-cot = [("STT", 0.6), ("Họ và tên", 2.25), ("MSSV", 1.25), ("Vai trò", 2.3), ("Công việc chính", 4.6), ("Đóng góp", 1.1)]
+cot = [("STT", 0.6), ("Họ và tên", 2.25), ("MSSV", 1.25), ("Công việc chính", 6.9), ("Đóng góp", 1.1)]
 tb = s.shapes.add_table(len(THANH_VIEN) + 1, len(cot), Inches(0.6), Inches(3.15), Inches(sum(w for _, w in cot)),
                         Inches(0.58 * (len(THANH_VIEN) + 1))).table
 for j, (ten, w) in enumerate(cot):
     tb.columns[j].width = Inches(w)
-for i, hang in enumerate([[c for c, _ in cot]] + [[stt, ten, mssv, *PHAN_CONG.get(ten, ["", "", ""])]
+for i, hang in enumerate([[c for c, _ in cot]] + [[stt, ten, mssv, *PHAN_CONG.get(ten, ["", ""])]
                                                     for stt, ten, mssv in THANH_VIEN]):
     for j, v in enumerate(hang):
         c = tb.cell(i, j)
@@ -173,7 +218,7 @@ for i, hang in enumerate([[c for c, _ in cot]] + [[stt, ten, mssv, *PHAN_CONG.ge
         c.vertical_anchor = MSO_ANCHOR.MIDDLE
         p = c.text_frame.paragraphs[0]
         p.text = v
-        p.alignment = PP_ALIGN.CENTER if j in (0, 2, 5) else PP_ALIGN.LEFT
+        p.alignment = PP_ALIGN.CENTER if j in (0, 2, 4) else PP_ALIGN.LEFT
         for run in p.runs:
             run.font.size, run.font.name, run.font.bold = Pt(14 if i == 0 else 13), THAN, i == 0
             run.font.color.rgb = rgb(TRANG)
@@ -201,17 +246,20 @@ for i, t in enumerate(("Không dùng mạng, trọng số đã học trước", 
     chu(s, 0.8 + i * 3.05, 5.7, 2.45, 0.9, t, co=14, doc=MSO_ANCHOR.MIDDLE, can=PP_ALIGN.CENTER)
 
 # ------------------------------------------------------------------ 3. dữ liệu và rò rỉ
-s = slide(2, "Dữ liệu: phát hiện rò rỉ giữa train và test",
+s = slide(2, "Dữ liệu: làm sạch nhãn và chia theo nhóm frame",
           "Split gốc chia ngẫu nhiên từng ảnh. Vì ảnh là frame liền nhau của video nên test gần như trùng train.")
 so_lon(s, 0.6, 1.45, 2.8, "3191", "ảnh, 8329 box sau khi làm sạch", co=34)
 so_lon(s, 3.6, 1.45, 2.8, "612/639", "ảnh test của split gốc có frame liền kề trong train", co=34)
 gach(s, 0.6, 3.3, 5.8, 3.6, [
-    [("Chia lại theo nhóm frame: ", {"dam": True}), ("nhóm các frame giống nhau, gán nguyên nhóm vào một tập (70/15/15)", {})],
-    [("Cùng mạng VGG + BN, chỉ đổi cách chia: ", {"dam": True}),
-     ("test macro-F1 0,963 → 0,467. Con số 0,96 đo việc nhớ cảnh", {"mau": CAM, "dam": True})],
-    [("Cái giá: ", {"dam": True}), ("11 lớp chỉ có ở train; val còn 35 lớp, test 41 lớp", {})],
-    "Đổi seed chia (2 cách chia khác): test 0,497 / 0,522 / 0,516, ổn định"], co=15)
-hinh(s, "h6_tn5.png", 6.9, 1.5, 5.8, 5.2)
+    [("Làm sạch nhãn: ", {"dam": True}), ("loại 25 ảnh nhãn rỗng, xoá 2 box trùng, xoay lại 39 ảnh, xem bằng mắt 683 box", {})],
+    [("Chia theo nhóm frame: ", {"dam": True}),
+     ("tương quan ảnh xám 64×36; cắt nhóm khi < 0,5, gộp nhóm khi > 0,95; gán nguyên nhóm vào một tập", {})],
+    [("Cái giá: ", {"dam": True}), ("11 lớp chỉ có ở train; val còn 35 lớp, test 41 lớp", {})]], co=15)
+so_lon(s, 6.9, 1.45, 5.8, "2138 / 474 / 579", "ảnh train / val / test, từ 171 nhóm frame (gần 70/15/15)", co=32)
+so_lon(s, 6.9, 3.2, 5.8, "30,7% → 0%", "ảnh test gần trùng một ảnh train (tương quan > 0,95): split gốc → chia theo nhóm",
+       co=32, mau=XANH_NHAT)
+chu(s, 6.9, 5.0, 5.8, 1.6, "Cơ sở: GTSRB chia theo chuỗi ảnh của cùng một biển (Stallkamp và cộng sự 2011).",
+    co=14, mau=XANH_NHAT, nghieng=True)
 
 # ------------------------------------------------------------------ 4. luồng xử lý
 s = slide(3, "Luồng xử lý", "Hai hướng dùng chung một cách chia. Demo ghép YOLOv8s (tìm biển) với ResNet 9 conv (phân loại).")
@@ -262,9 +310,11 @@ for i, (so, ten, giai) in enumerate(the):
     chu(s, x + 0.3, 2.55, 3.3, 0.5, ten, co=15, dam=True)
     chu(s, x + 0.3, 3.15, 3.3, 1.3, giai, co=15, mau=XANH_NHAT)
 hop(s, 0.6, 4.9, 12.1, 1.1, "0F2747", vien="24558F")
-chu(s, 0.9, 5.1, 11.6, 1.2, ["Kích thước:  N_ra = (N_vào + 2P − F) / S + 1          Tham số conv:  (F·F·C_vào + 1)·C_ra",
-                             "Tham số Linear:  (số_vào + 1)·số_ra          BatchNorm2d(C): 2C tham số (γ, β) và 2C + 1 buffer"],
-    co=15, font="Consolas", cach=6)
+chu(s, 0.9, 5.1, 11.6, 1.2, [cong_thuc("Kích thước:  N_{ra} = (N_{vào} + 2P − F) / S + 1        "
+                                       "Tham số conv:  (F · F · C_{vào} + 1) · C_{ra}"),
+                             cong_thuc("Tham số Linear:  (n_{vào} + 1) · n_{ra}        "
+                                       "BatchNorm2d(C):  2C tham số (γ, β) và 2C + 1 buffer")],
+    co=16, cach=6)
 
 # ------------------------------------------------------------------ 7. overfitting
 s = slide(6, "Overfitting: BatchNorm, dropout, tăng cường dữ liệu",
@@ -320,7 +370,8 @@ so_lon(s, 8.8, 5.2, 3.9, "Không", "cỡ box không giải thích lỗi (≤ 12 
 s = slide(11, "YOLOv8s train từ đầu", "Kiến trúc của Ultralytics, tạo từ yolov8s.yaml, khởi tạo ngẫu nhiên, Kaggle T4, 100 epoch.")
 so_lon(s, 0.6, 1.45, 3.3, "0,343 ± 0,034", "test mAP50-95 (41 lớp, 3 seed)", co=26)
 so_lon(s, 0.6, 3.15, 3.3, "0,40", "recall trên test: sót khoảng 60% biển", co=30)
-gach(s, 0.6, 4.95, 3.3, 2.0, ["Seed 0 cao hơn trung bình 0,038: một seed là không đủ",
+gach(s, 0.6, 4.95, 3.3, 2.0, ["Backbone, neck, head: 11,2 triệu tham số",
+                              "Seed 0 cao hơn trung bình 0,038: một seed là không đủ",
                               "imgsz 960, fliplr = 0, không tải yolo26n.pt"], co=13)
 hinh(s, "h13_b0_vs_a4.png", 4.4, 1.45, 5.0, 5.4)
 chu(s, 9.75, 1.7, 3.0, 4.8, [[("Hai mạng khác hẳn nhau ", {"dam": True, "mau": CAM}),
@@ -388,21 +439,43 @@ for i, (van_de, cach) in enumerate(kk):
     hop(s, 6.7, y, 6.0, 0.9, "0F2747", vien="24558F")
     chu(s, 6.95, y, 5.6, 0.9, cach, co=15, mau=XANH_NHAT, doc=MSO_ANCHOR.MIDDLE)
 
-# ------------------------------------------------------------------ 17. kết luận
-s = slide(16, "Kết luận và hướng phát triển")
-hop(s, 0.6, 1.45, 6.9, 4.1)
-chu(s, 0.9, 1.6, 6.3, 0.5, "Kết luận", co=20, dam=True, mau=CAM)
-gach(s, 0.9, 2.2, 6.3, 4.5, [
-    "Tự xây và train từ đầu chuỗi mạng LeNet → VGG → BN → ResNet → ensemble; test macro-F1 0,434 → 0,544",
-    "Cách chia dữ liệu quan trọng hơn kiến trúc: chia sai thổi phồng 0,50",
-    "Suy biến xuất hiện ở 33 conv và kết nối tắt sửa được",
-    "Cái khó nằm ở dữ liệu: lớp ít cảnh, mạng không biết từ chối ảnh không phải biển"], co=18, cach=16)
-hop(s, 7.8, 1.45, 4.9, 4.1, "0F2747", vien="24558F")
-chu(s, 8.1, 1.6, 4.3, 0.5, "Hướng phát triển", co=20, dam=True, mau=CAM)
-gach(s, 8.1, 2.2, 4.3, 4.5, ["Thu thêm cảnh cho lớp chỉ có 1–4 cảnh, ảnh ban đêm",
-                             "Thêm lớp nền / phát hiện ảnh ngoài phân phối",
-                             "Đánh giá đầy đủ hệ YOLO tìm biển + mạng phân loại",
-                             "Chọn lại cấu hình (33 conv, Swish) trên một test mới"], co=18, cach=16)
+# ------------------------------------------------------------------ 17. mạng chốt (số liệu: bao_cao_v2.md, mục 5.1 và 5.6)
+s = slide(16, "Mạng chốt: ResNet 9 conv, 1.239.764 tham số",
+          "Đi từ trái sang phải: cạnh ảnh giảm 64 → 8, số kênh tăng 32 → 256. Mỗi tầng là một khối dư. Nhánh tắt ở tầng 2–4 "
+          "phải có conv 1×1 vì số kênh và cạnh đều đổi; tầng 1 cộng thẳng x. Số kênh khởi đầu 32 nhóm không thử giá trị khác.")
+mang = [("Ảnh vào", "", "3×64×64", ""), ("Conv đầu", "3×3, 3→32", "32×64×64", "928"),
+        ("Tầng 1", "khối dư", "32×64×64", "18.560"), ("Tầng 2", "khối dư, s2", "64×32×32", "57.728"),
+        ("Tầng 3", "khối dư, s2", "128×16×16", "230.144"), ("Tầng 4", "khối dư, s2", "256×8×8", "919.040"),
+        ("GAP", "trung bình 8×8", "256", "0"), ("FC", "256→52", "52 lớp", "13.364")]
+for i, (ten, phu, ra, ts) in enumerate(mang):
+    x = 0.6 + i * 1.545
+    o(s, x, 1.35, 1.285, 0.85, [ten, phu] if phu else [ten], mau="24558F" if ten.startswith("Tầng") else THE)
+    chu(s, x - 0.1, 2.27, 1.485, 0.3, ra, co=13, dam=True, mau=CAM, can=PP_ALIGN.CENTER)
+    chu(s, x - 0.1, 2.55, 1.485, 0.3, ts, co=13, mau=XANH_NHAT, can=PP_ALIGN.CENTER)
+    if i < len(mang) - 1:
+        duong(s, (x + 1.3, 1.775), (x + 1.53, 1.775))
+chu(s, 0.6, 2.9, 12.1, 0.3, "Cam: kích thước đầu ra (kênh × cao × rộng). Xanh: số tham số, gồm cả BN. s2: stride 2, cạnh giảm một nửa.",
+    co=12, mau=MO)
+hop(s, 0.6, 3.4, 7.55, 3.4, "0F2747", vien="24558F")
+chu(s, 0.85, 3.52, 7.0, 0.4, "Khối dư ở tầng 2", co=17, dam=True, mau=CAM)
+o(s, 0.8, 4.2, 1.05, 0.8, ["x", "32×64×64"])
+o(s, 2.2, 4.2, 1.55, 0.8, ["Conv 3×3, s2", "32→64, BN"])
+o(s, 4.05, 4.2, 0.7, 0.8, ["ReLU"])
+o(s, 5.05, 4.2, 1.3, 0.8, ["Conv 3×3", "64→64, BN"])
+o(s, 6.65, 4.37, 0.45, 0.45, ["+"], mau=CAM, vien=CAM, co=18)
+o(s, 7.35, 4.2, 0.7, 0.8, ["ReLU"])
+for x0, x1 in ((1.85, 2.2), (3.75, 4.05), (4.75, 5.05), (6.35, 6.65), (7.1, 7.35)):
+    duong(s, (x0, 4.6), (x1, 4.6))
+o(s, 3.15, 5.35, 2.2, 0.75, ["Nhánh tắt: conv 1×1, s2", "32→64, BN"], mau="5A3A12", vien=CAM)
+duong(s, (1.325, 5.0), (1.325, 5.725), (3.15, 5.725), mau=CAM)
+duong(s, (5.35, 5.725), (6.875, 5.725), (6.875, 4.82), mau=CAM)
+chu(s, 0.85, 6.3, 7.1, 0.4, [[("y = ReLU(F(x) + tắt(x)). ", {"dam": True}),
+                              ("Không cần đổi gì thì F chỉ cần về gần 0.", {"mau": XANH_NHAT})]], co=15)
+chu(s, 8.5, 3.45, 4.2, 0.4, "Vì sao thiết kế như vậy", co=17, dam=True, mau=CAM)
+gach(s, 8.5, 4.0, 4.2, 2.9, [
+    [("Ảnh 64×64: ", {"dam": True}), ("chỉ 28,6% ảnh cắt bị thu nhỏ; với 32×32 là 67,9%", {})],
+    [("Cạnh giảm nửa, kênh gấp đôi: ", {"dam": True}), ("tầng 2, 3, 4 tốn phép tính bằng nhau (He và cộng sự 2016)", {})],
+    [("GAP thay FC lớn: ", {"dam": True}), ("FC cuối còn 13.364 tham số, ở VGG là 2,1 triệu", {})]], co=15, cach=10)
 
 # ------------------------------------------------------------------ 18. cảm ơn
 s = prs.slides.add_slide(TRONG)
@@ -412,12 +485,86 @@ chu(s, 0, 2.7, W, 1.2, "Cảm ơn cô và các bạn đã lắng nghe", co=40, d
 chu(s, 0, 3.9, W, 0.6, "Mã nguồn, số liệu từng lần chạy, báo cáo và slide: repo GitHub ntdunggg/TrafficSignDetection", co=16,
     mau=XANH_NHAT, can=PP_ALIGN.CENTER)
 
+# ------------------------------------------------------------------ 19. thí nghiệm: cách chia dữ liệu
+s = slide(17, "Thí nghiệm: cách chia dữ liệu", "Cùng mạng, cùng nhãn, cùng cách train; chỉ khác cách chia.")
+hinh(s, "h6_tn5.png", 0.6, 1.5, 6.4, 5.2)
+so_lon(s, 7.3, 1.45, 5.4, "0,467 → 0,963", "test macro-F1 của VGG + BN: chia theo nhóm frame → chia ngẫu nhiên", co=32)
+so_lon(s, 7.3, 3.2, 5.4, "4,0% → 89,0%", "ảnh test có ảnh train liền số", co=32, mau=XANH_NHAT)
+gach(s, 7.3, 5.0, 5.4, 1.9, [
+    [("Chia ngẫu nhiên thổi phồng 0,50: ", {"dam": True}), ("mạng nhớ cảnh, khoảng cách train–val chỉ 0,025", {})],
+    [("Chạy lại thuật toán chia với 2 seed khác: ", {"dam": True}), ("test 0,497 / 0,522 / 0,516, ổn định", {})]], co=14)
+
+# ------------------------------------------------------------------ 20. kết luận, hạn chế và hướng giải quyết
+s = slide(18, "Kết luận, hạn chế và hướng giải quyết", "Chi tiết ở chương 8 của báo cáo. Nói kỹ 3 kết luận, lướt phần hạn chế.")
+kl = [("0,434 → 0,544", "test macro-F1 từ LeNet đến ensemble: xây từng bước giúp được, nhưng ít"),
+      ("Thổi phồng 0,50", "nếu chia ngẫu nhiên: cách chia quan trọng hơn kiến trúc"),
+      ("0,42 so với 0,82", "recall lớp 1 cảnh và lớp từ 2 cảnh ở test: cái khó nằm ở dữ liệu")]
+for i, (so, giai) in enumerate(kl):
+    x = 0.6 + i * 4.1
+    hop(s, x, 1.35, 3.9, 1.45)
+    chu(s, x + 0.25, 1.45, 3.4, 0.55, so, co=24, dam=True, mau=CAM, font=TIEU_DE)
+    chu(s, x + 0.25, 2.03, 3.45, 0.7, giai, co=14, mau=XANH_NHAT)
+chu(s, 0.6, 3.0, 5.4, 0.4, "Hạn chế", co=17, dam=True, mau=CAM)
+chu(s, 6.7, 3.0, 6.0, 0.4, "Hướng giải quyết", co=17, dam=True, mau=CAM)
+hc = [("Nhiều lớp chỉ có 1–4 cảnh quay; 11/52 lớp không đánh giá được", "Thu thêm cảnh quay cho các lớp ít cảnh, thêm ảnh ban đêm, trời mưa"),
+      ("Mạng không biết từ chối ảnh không phải biển (23–32% vùng nền)", "Thêm lớp \"không phải biển\" hoặc một cách phát hiện ảnh lạ riêng"),
+      ("Chưa chấm hệ YOLO tìm biển rồi mạng phân loại; YOLO sót khoảng 60% biển", "Đánh giá đầy đủ hệ hai bước trên test"),
+      ("3 seed, 30 epoch: chênh dưới 0,04 phần lớn là nhiễu; vài bản chưa học xong", "Chạy thêm seed, train lâu hơn 30 epoch"),
+      ("ResNet 33 conv (val 0,737), Swish (0,697) chỉ thử sau khi chấm test", "Chọn lại cấu hình trên một bộ test mới")]
+for i, (van_de, cach) in enumerate(hc):
+    y = 3.45 + i * 0.7
+    hop(s, 0.6, y, 5.4, 0.6)
+    chu(s, 0.8, y, 5.1, 0.6, van_de, co=13, dam=True, doc=MSO_ANCHOR.MIDDLE, cach=0)
+    chu(s, 6.1, y, 0.5, 0.6, "→", co=20, mau=CAM, dam=True, doc=MSO_ANCHOR.MIDDLE, can=PP_ALIGN.CENTER, cach=0)
+    hop(s, 6.7, y, 6.0, 0.6, "0F2747", vien="24558F")
+    chu(s, 6.95, y, 5.6, 0.6, cach, co=14, mau=XANH_NHAT, doc=MSO_ANCHOR.MIDDLE, cach=0)
+
+# ------------------------------------------------------------------ 21. dự phòng: cấu trúc các mạng
+s = slide(19, "Cấu trúc các mạng tự xây",
+          "Bảng từng lớp ở mục 5.2–5.6 và 5.9 của báo cáo. Receptive field tính theo công thức ở mục 4.1, tới conv hoặc pooling cuối.")
+bang_slide(s, 0.6, 1.4, [2.0, 5.9, 1.0, 1.6, 1.6], [
+    ("Mạng", "Cấu trúc", "Số conv", "Tham số", "RF cuối (px)"),
+    ("LeNet", "2 × [conv 5×5, max pool], 6 và 16 kênh → FC 120 → 84 → 52", "2", "342.056", "16"),
+    ("VGG nhỏ", "3 khối [2 conv 3×3, max pool], 32–64–128 kênh → FC 256 → 52", "6", "2.397.780", "36"),
+    ("VGG + BN", "Như VGG nhỏ, thêm BN sau mỗi conv, conv bỏ bias", "6", "2.398.228", "36"),
+    ("Mạng trơn 5 conv", "Conv đầu + 4 tầng × 1 conv, 32–64–128–256 kênh → GAP → FC 52", "5", "411.540", "19"),
+    ("Mạng trơn 9 conv", "Như trên, mỗi tầng 2 conv", "9", "1.195.860", "49"),
+    ("ResNet 9 conv", "Như mạng trơn 9 conv, mỗi tầng thêm nhánh tắt", "9", "1.239.764", "49"),
+    ("Mạng trơn 33 conv", "4 tầng có 3, 4, 6, 3 khối, mỗi khối 2 conv", "33", "5.293.396", "225"),
+    ("ResNet 33 conv", "Như mạng trơn 33 conv, mỗi khối thêm nhánh tắt", "33", "5.337.300", "225")],
+    cao=0.5, dam=(6,), phai=(2, 3, 4))
+gach(s, 0.6, 6.1, 12.1, 0.9, [
+    [("Nhánh tắt chỉ thêm 43.904 tham số ", {"dam": True}), ("(conv 1×1 ở khối đầu của tầng 2–4), giống nhau ở bản 9 và 33 conv", {})],
+    [("So sánh sạch ", {"dam": True}), ("là giữa các mạng cùng khung GAP; từ VGG sang khung này đổi nhiều thứ cùng lúc", {})]], co=14, cach=4)
+
+# ------------------------------------------------------------------ 22. dự phòng: kiến trúc YOLOv8s
+s = slide(20, "Kiến trúc YOLOv8s: 11.155.724 tham số",
+          "Số liệu lấy bằng cách dựng yolov8s.yaml với 52 lớp trong Ultralytics 8.4.191, không tải trọng số. Mục 5.10 của báo cáo.")
+yl = [("Backbone", "5.079.712", "Trích đặc trưng, cạnh 960 → 30 qua 5 conv stride 2, xen kẽ khối C2f; SPPF ở cuối"),
+      ("Neck", "3.939.840", "Trộn đặc trưng 3 tỉ lệ: phóng to rồi ghép với tầng nông, sau đó thu nhỏ rồi ghép lại"),
+      ("Head", "2.136.172", "Mỗi tỉ lệ có một nhánh đoán box và một nhánh đoán điểm của 52 lớp; không dùng anchor")]
+for i, (ten, ts, giai) in enumerate(yl):
+    x = 0.6 + i * 4.2
+    hop(s, x, 1.45, 3.7, 2.45)
+    chu(s, x + 0.25, 1.6, 3.2, 0.5, ten, co=20, dam=True)
+    chu(s, x + 0.25, 2.05, 3.2, 0.5, ts + " tham số", co=17, dam=True, mau=CAM)
+    chu(s, x + 0.25, 2.6, 3.25, 1.25, giai, co=15, mau=XANH_NHAT)
+    if i < 2:
+        duong(s, (x + 3.75, 2.67), (x + 4.15, 2.67), mau=CAM, day=2.25)
+chu(s, 0.6, 4.2, 12.1, 0.4, "Ba lưới đầu ra ở cỡ ảnh 960, tổng 18.900 ô", co=17, dam=True, mau=CAM)
+for i, (so, nhan) in enumerate((("120×120", "bước 8 px: biển nhỏ"), ("60×60", "bước 16 px"), ("30×30", "bước 32 px: biển lớn"))):
+    so_lon(s, 0.6 + i * 4.2, 4.7, 3.7, so, nhan, co=30)
+chu(s, 0.6, 6.45, 12.1, 0.5, [[("Vì sao cỡ 960: ", {"dam": True, "mau": CAM}),
+                              ("ở 640, gần 10% box có cạnh ngắn dưới 8 px, nhỏ hơn một ô của lưới mịn nhất.", {})]], co=15)
+
 # ------------------------------------------------------------------ sắp lại cho 10 phút
 # thứ tự tạo ở trên: 0 phân công, 1 bài toán, 2 dữ liệu, 3 luồng xử lý, 4 A0→A7, 5 đếm tham số, 6 overfitting,
 # 7 độ sâu, 8 optimizer/khởi tạo, 9 test, 10 phân tích lỗi, 11 B0, 12 OOD, 13 H1–H4, 14 demo, 15 khó khăn,
-# 16 kết luận, 17 cảm ơn. Slide dự phòng đặt sau trang cảm ơn, dùng khi cô hỏi.
-CHINH = [0, 1, 2, 4, 6, 7, 9, 10, 11, 14, 16, 17]  # bỏ slide 13 (H1–H4)
-DU_PHONG = [3, 5, 8, 12, 15]
+# 16 mạng chốt, 17 cảm ơn, 18 thí nghiệm chia dữ liệu, 19 kết luận và hạn chế, 20 cấu trúc các mạng, 21 kiến trúc YOLOv8s.
+# Luồng: dữ liệu → các mạng, mạng chốt và kết quả → YOLO → các thí nghiệm → demo → kết luận, hạn chế.
+# Slide dự phòng đặt sau trang cảm ơn, dùng khi cô hỏi.
+CHINH = [0, 1, 2, 4, 16, 6, 7, 9, 11, 18, 10, 12, 14, 19, 17]  # bỏ slide 13 (H1–H4)
+DU_PHONG = [3, 5, 20, 21, 8, 15]
 s = prs.slides.add_slide(TRONG)  # trang mở đầu phần dự phòng
 nen(s)
 chu(s, 0, 2.9, W, 1.0, "Slide dự phòng", co=36, dam=True, font=TIEU_DE, can=PP_ALIGN.CENTER)

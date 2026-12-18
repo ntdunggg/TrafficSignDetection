@@ -239,16 +239,19 @@ with tab_cam:
             cap, o = cv2.VideoCapture(int(so_cam)), st_ui.empty()
             if not cap.isOpened():
                 st_ui.error("Không mở được camera.")
-            while cap.isOpened():
-                ok, fr = cap.read()
-                if not ok:
-                    break
-                t0 = time.perf_counter()
-                khung = Image.fromarray(fr[:, :, ::-1])
-                ve, dong = xu_ly_khung(khung, phat_hien(khung, nap_b0(duong_b0), imgsz, conf), ten_mang)
-                o.image(ve, caption=f"{len(dong)} biển, {1 / (time.perf_counter() - t0):.1f} khung/giây",
-                        width="stretch")
-            cap.release()
+            # Gạt tắt thì Streamlit ngắt ngang vòng lặp, nên phải nhả camera trong finally.
+            try:
+                while cap.isOpened():
+                    ok, fr = cap.read()
+                    if not ok:
+                        break
+                    t0 = time.perf_counter()
+                    khung = Image.fromarray(fr[:, :, ::-1])
+                    ve, dong = xu_ly_khung(khung, phat_hien(khung, nap_b0(duong_b0), imgsz, conf), ten_mang)
+                    o.image(ve, caption=f"{len(dong)} biển, {1 / (time.perf_counter() - t0):.1f} khung/giây",
+                            width="stretch")
+            finally:
+                cap.release()
 
 with tab_kq:
     st_ui.subheader("Kết quả của đề tài (đọc từ ket_qua/ket_qua.csv)")

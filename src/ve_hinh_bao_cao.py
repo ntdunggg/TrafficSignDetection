@@ -56,6 +56,8 @@ DOI_TEN = {
     "A5: lịch lr với Adam 1e-3": "Lịch lr với Adam 1e-3 trên ResNet 9 conv",
     "A4 làm thêm: mạng trơn 33 conv train kém hơn mạng trơn 9 conv": "Mạng trơn 33 conv train kém hơn mạng trơn 9 conv",
     "G: chia theo nhóm frame": "chia theo nhóm frame", "R: chia ngẫu nhiên từng ảnh": "chia ngẫu nhiên từng ảnh",
+    "Hướng A (tự xây mạng)": "Phân loại (tự xây mạng)", "Hướng B (mốc so sánh)": "Phát hiện (mốc so sánh)",
+    "Phân tích lỗi, H1–H4": "Phân tích lỗi",
     "CNN A0 → A7": "CNN tự xây", "B0: YOLOv8s từ đầu": "YOLOv8s từ đầu",
     "B0 khoanh biển → A4-res-sâu phân loại": "YOLO khoanh biển → ResNet phân loại",
 }
@@ -230,7 +232,7 @@ def hinh_luong():
     from matplotlib.patches import FancyBboxPatch
     fig, ax = plt.subplots(figsize=(11, 4.6))
     ax.set_xlim(0, 11)
-    ax.set_ylim(0, 4.6)
+    ax.set_ylim(-0.1, 4.6)  # chừa mép dưới, nếu không viền hộp hàng cuối bị cắt
     ax.axis("off")
 
     def hop(x, y, w, chu, mau, phu=""):
