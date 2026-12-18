@@ -15,20 +15,22 @@ Nhóm **tự xây dựng và train từ đầu** mọi mạng. Không dùng mạ
 
 | | File |
 |---|---|
-| Báo cáo | [`bao_cao/bao_cao.docx`](bao_cao/bao_cao.docx), bản PDF [`bao_cao/bao_cao.pdf`](bao_cao/bao_cao.pdf), bản Markdown [`bao_cao/bao_cao.md`](bao_cao/bao_cao.md) |
-| Slide thuyết trình | [`bao_cao/slide.pptx`](bao_cao/slide.pptx), bản PDF [`bao_cao/slide.pdf`](bao_cao/slide.pdf) |
+| Báo cáo | [`bao_cao/bao_cao_v2.docx`](bao_cao/bao_cao_v2.docx), bản PDF [`bao_cao/bao_cao_v2.pdf`](bao_cao/bao_cao_v2.pdf), bản Markdown [`bao_cao/bao_cao_v2.md`](bao_cao/bao_cao_v2.md) |
+| Slide thuyết trình | [`bao_cao/slide_v2.pptx`](bao_cao/slide_v2.pptx), bản PDF [`bao_cao/slide_v2.pdf`](bao_cao/slide_v2.pdf) |
 | Số liệu mọi lần chạy | [`ket_qua/ket_qua.csv`](ket_qua/ket_qua.csv) (mỗi lần chạy một dòng) |
 | Bảng tham số tính tay | [`ket_qua/bang_tham_so.md`](ket_qua/bang_tham_so.md) |
 | Giao diện demo | [`demo/app.py`](demo/app.py) |
 
+Bản đầu, dài hơn, vẫn giữ để tra cứu: [`bao_cao/bao_cao.md`](bao_cao/bao_cao.md), [`bao_cao/slide.pdf`](bao_cao/slide.pdf).
+
 ## Bài toán và hai hướng làm
 
-- **Hướng A (chính): mạng phân loại tự xây.** CNN viết bằng PyTorch, phân loại 52 loại biển trên ảnh cắt 64×64. Xây theo bậc, mỗi bậc đổi một yếu tố:
-  - A0: kiểu LeNet;
-  - A1: kiểu VGG;
-  - A2: thêm BatchNorm;
+- **Hướng A (chính): mạng phân loại tự xây.** CNN viết bằng PyTorch, phân loại 52 loại biển trên ảnh cắt 64×64. Xây từng bước. Code và `ket_qua.csv` dùng mã A0–A7, báo cáo v2 gọi bằng tên:
+  - A0: LeNet;
+  - A1: VGG nhỏ;
+  - A2: VGG + BatchNorm;
   - A3: dropout và tăng cường dữ liệu;
-  - A4: kết nối tắt (residual);
+  - A4: mạng trơn và ResNet, 5, 9 và 33 conv. Mạng chốt là **ResNet 9 conv** (`a4rs`);
   - A5: optimizer và lịch lr;
   - A7: ensemble.
 - **Hướng B (so sánh): phát hiện biển trên cả khung hình.** B0 là YOLOv8s tạo từ file `yolov8s.yaml`, train từ đầu trên Kaggle.
@@ -63,7 +65,7 @@ du_lieu/
   splits/            danh sách ảnh train/val/test, groups.csv (nhóm frame)
   log/               log khi dựng và kiểm tra dataset
 ket_qua/             ket_qua.csv, bảng tham số, số liệu B0, MSP vùng nền
-bao_cao/             báo cáo, slide, hình; tao_word.py và tao_slide.py dựng bản Word và slide
+bao_cao/             báo cáo, slide, hình; tao_word.py và tao_slide_v2.py dựng bản Word và slide
 data/                không có trong git: dataset làm việc, ảnh cắt, trọng số
 ```
 
@@ -100,12 +102,14 @@ streamlit run demo/app.py
 
 Phần phát hiện của demo cần `data/b0/best.pt` (output `runs_b/b0_s0/weights/best.pt` của notebook B0).
 
-**Dựng lại bản Word và slide** từ `bao_cao/bao_cao.md`:
+**Dựng lại bản Word và slide** bản v2 (số liệu slide nằm trong script; bảng phân công lấy từ `bao_cao_v2.md`):
 
 ```bash
-python bao_cao/tao_word.py
-python bao_cao/tao_slide.py
+python bao_cao/tao_word.py --nguon bao_cao/bao_cao_v2.md --ra bao_cao/bao_cao_v2.docx
+python bao_cao/tao_slide_v2.py
 ```
+
+Mở file Word rồi cập nhật mục lục (chuột phải → Update Field) để có số trang. Hình biểu đồ của bản v2 vẽ bằng `python -m src.ve_hinh_bao_cao --ten-moi`.
 
 ## Nguồn gốc repo
 
