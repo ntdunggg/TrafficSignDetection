@@ -113,4 +113,4 @@ Mở file Word rồi cập nhật mục lục (chuột phải → Update Field) 
 
 ## Nguồn gốc repo
 
-Repo được tạo từ đồ án [thuanvipghe/Traffic-sign-VietNam-recognition](https://github.com/thuanvipghe/Traffic-sign-VietNam-recognition) (ĐH Tôn Đức Thắng, 2023–2024), dùng bộ 46 lớp khác và các model đã train sẵn. Nhóm không dùng dữ liệu, model hay code của đồ án đó. Nội dung cũ đã xoá khỏi repo ngày 2026-11-10 và giữ làm bản lưu ở nhánh [`de-tai-cu`](https://github.com/ntdunggg/TrafficSignDetection/tree/de-tai-cu).
+Repo được tạo từ đồ án [thuanvipghe/Traffic-sign-VietNam-recognition](https://github.com/thuanvipghe/Traffic-sign-VietNam-recognition) (ĐH Tôn Đức Thắng, 2023–2024), dùng bộ 46 lớp khác và các model đã train sẵn. Nhóm không dùng dữ liệu, model hay code của đồ án đó. Nội dung cũ đã xoá khỏi repo ngày 2026-11-10 và vẫn xem được trong lịch sử git, ở commit [`7dde2b3`](https://github.com/ntdunggg/TrafficSignDetection/tree/7dde2b30b64a77ef5ac806c10e6cfa27076d303a).
