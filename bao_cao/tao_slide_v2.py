@@ -1,10 +1,9 @@
 """Dựng slide thuyết trình v2 (bao_cao/slide_v2.pptx), đi cùng báo cáo v2 (bao_cao/bao_cao_v2.md).
 Các mạng gọi bằng tên mô tả (LeNet, VGG nhỏ, ResNet 9 conv...), không dùng tên A0–A7; không có slide H1–H4.
-Bản slide cũ (bao_cao/slide.pptx) dựng bằng bao_cao/tao_slide.py, giữ nguyên.
 
 Gốc: theo phong cách slide mẫu của môn học cùng giảng viên:
-nền xanh navy, tiêu đề dạng "01 | ...", số liệu lớn nổi bật. Hình là các biểu đồ trong bao_cao/hinh/ (vẽ bằng
-src/ve_hinh_bao_cao.py từ số liệu gốc). Mọi con số lấy từ bao_cao.md / ket_qua.csv, không có số mới.
+nền xanh navy, tiêu đề dạng "01 | ...", số liệu lớn nổi bật. Hình là các biểu đồ trong bao_cao/hinh_v2/ (vẽ bằng
+src/ve_hinh_bao_cao.py từ số liệu gốc). Mọi con số lấy từ bao_cao_v2.md / ket_qua.csv, không có số mới.
 Slide không chứa ảnh của dataset.
 
 Dùng (từ gốc repo): python bao_cao/tao_slide_v2.py
@@ -234,11 +233,11 @@ gach(s, 0.9, 2.2, 5.7, 2.6, [
     [("Đầu ra: ", {"dam": True}), ("loại biển, 1 trong 52 lớp theo QCVN (cấm, nguy hiểm, hiệu lệnh, chỉ dẫn, phụ)", {})],
     [("Phân loại (chính): ", {"dam": True}), ("tự xây CNN phân loại ảnh cắt 64×64, xây từng bước", {})],
     [("Phát hiện (so sánh): ", {"dam": True}), ("YOLOv8s phát hiện trên cả khung hình, train từ đầu", {})]], co=15)
-for i, (so, nhan) in enumerate((("36 px", "trung vị cạnh dài của box"), ("52 lớp", "nhiều lớp chỉ khác biểu tượng bên trong"),
-                                ("1–4", "cảnh quay của nhiều lớp ở train"))):
-    so_lon(s, 7.2 + (i % 2) * 2.85, 1.45 + (i // 2) * 1.8, 2.65, so, nhan)
-chu(s, 10.05, 3.45, 2.65, 1.4, "Biển nhỏ, lớp giống nhau, ít cảnh: ba khó khăn chính", co=14, mau=XANH_NHAT, nghieng=True,
-    doc=MSO_ANCHOR.MIDDLE)
+for i, (so, nhan) in enumerate((("36 px", "trung vị cạnh dài của box"), ("52 lớp", "nhiều lớp gần giống nhau"),
+                                ("1–4 cảnh", "quay ở train cho nhiều lớp"))):
+    so_lon(s, 7.1 + i * 1.9, 1.45, 1.8, so, nhan, co=22)
+s.shapes.add_picture(os.path.join(HINH, "h17_khung_mau.png"), Inches(7.1), Inches(3.15), Inches(5.6))
+chu(s, 7.1, 4.76, 5.6, 0.3, "Hai khung hình trong bộ dữ liệu, box theo nhãn. Số là id lớp (Bảng 6 của báo cáo).", co=11, mau=MO)
 chu(s, 0.6, 5.15, 12, 0.4, "Quy tắc đặt trước khi chạy", co=17, dam=True, mau=CAM)
 for i, t in enumerate(("Không dùng mạng, trọng số đã học trước", "Không lật ảnh (nhiều lớp trái/phải)",
                        "Chọn trên val, test chấm một lần", "Mỗi cấu hình 3 seed, đổi một yếu tố")):
@@ -272,7 +271,7 @@ bac = [("Mạng", "Đổi gì so với mạng trước", "Tham số", "Val (35 l
        ("LeNet", "2 conv 5×5, 3 FC", "342.056", "0,609 ± 0,031", "0,434 ± 0,009"),
        ("VGG nhỏ", "Khối conv 3×3 chồng nhau", "2.397.780", "0,580 ± 0,026", "0,443 ± 0,006"),
        ("VGG + BN", "Thêm BatchNorm", "2.398.228", "0,604 ± 0,014", "0,467 ± 0,041"),
-       ("+ tăng cường", "Tăng cường dữ liệu (không lật)", "2.398.228", "0,683 ± 0,036", "0,497 ± 0,051"),
+       ("+ tăng cường", "Tăng cường dữ liệu (không lật)", "2.398.228", "0,682 ± 0,036", "0,497 ± 0,051"),
        ("ResNet 9 conv", "Kết nối tắt, GAP thay FC lớn (mạng chốt)", "1.239.764", "0,652 ± 0,014", "0,497 ± 0,031"),
        ("Optimizer, lịch lr", "Adam 1e-3, lr không đổi thắng", "1.239.764", "= ResNet 9 conv", ""),
        ("Ensemble", "3 kiến trúc", "4.833.852", "0,695 ± 0,029", "0,544 ± 0,044")]
@@ -363,8 +362,9 @@ chu(s, 9.3, 4.95, 3.4, 0.6, "Đổi lại: chạy 3 mạng, 4,8 triệu tham s�
 s = slide(10, "Mạng nhầm ở đâu, vì sao", "Số mẫu thật sự của một lớp gần với số cảnh quay hơn là số ảnh cắt.")
 hinh(s, "h12_recall_tung_lop.png", 0.6, 1.45, 12.1, 3.5)
 so_lon(s, 0.6, 5.2, 3.9, "0,42 so với 0,82", "recall: lớp 1 cảnh ở test so với lớp ≥ 2 cảnh", co=26)
-so_lon(s, 4.7, 5.2, 3.9, "77%", "ảnh lớp 13 (Đi chậm) bị đoán thành lớp 48", co=26)
+so_lon(s, 4.7, 5.2, 3.9, "77%", "biển Đi chậm bị đoán thành Đường sắt có rào chắn", co=26)
 so_lon(s, 8.8, 5.2, 3.9, "Không", "cỡ box không giải thích lỗi (≤ 12 px: acc 0,700)", co=26, mau=XANH_NHAT)
+chu(s, 0.6, 6.78, 12.1, 0.25, "Trục ngang của biểu đồ là id lớp, tên lớp ở Bảng 6 của báo cáo.", co=11, mau=MO)
 
 # ------------------------------------------------------------------ 12. B0
 s = slide(11, "YOLOv8s train từ đầu", "Kiến trúc của Ultralytics, tạo từ yolov8s.yaml, khởi tạo ngẫu nhiên, Kaggle T4, 100 epoch.")
@@ -377,6 +377,7 @@ hinh(s, "h13_b0_vs_a4.png", 4.4, 1.45, 5.0, 5.4)
 chu(s, 9.75, 1.7, 3.0, 4.8, [[("Hai mạng khác hẳn nhau ", {"dam": True, "mau": CAM}),
                               ("(phát hiện trên ảnh gốc so với phân loại ảnh cắt) mà kém ở cùng những lớp: tương quan 0,80.", {})],
                              "", [("→ Cái khó nằm ở dữ liệu, ", {"dam": True}), ("không ở kiến trúc.", {})]], co=16)
+chu(s, 9.75, 6.2, 3.0, 0.6, "Số cạnh mỗi điểm là id lớp, tên lớp ở Bảng 6 của báo cáo.", co=11, mau=MO)
 
 # ------------------------------------------------------------------ 13. OOD
 s = slide(12, "Ảnh không có biển: mạng vẫn tự tin", "Mạng 52 lớp không có lớp 'không phải biển'.")
@@ -400,29 +401,29 @@ for i, (ma, cau, tl) in enumerate(hq):
 
 # ------------------------------------------------------------------ 15. demo
 s = slide(14, "Giao diện demo", "Chạy: streamlit run demo/app.py. Demo chỉ minh hoạ, hệ ghép chưa được chấm trên test.")
-buoc = [("1", "Ảnh, video hoặc camera", "khung hình đầu vào"), ("2", "YOLOv8s tìm biển", "box và độ tin cậy"),
-        ("3", "Cắt vuông 1,2×", "đúng hàm crop_box() lúc tạo dữ liệu"), ("4", "ResNet 9 conv phân loại", "top-5 xác suất, 52 lớp")]
-for i, (so, ten, giai) in enumerate(buoc):
+buoc = [("Ảnh, video, camera", "khung hình đầu vào"), ("YOLOv8s tìm biển", "box và độ tin cậy"),
+        ("Cắt vuông 1,2×", "đưa về 64×64 như lúc train"), ("ResNet 9 conv", "loại biển và xác suất")]
+for i, (ten, giai) in enumerate(buoc):
     x = 0.6 + i * 3.1
-    hop(s, x, 1.55, 2.8, 2.0)
-    c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x + 0.25), Inches(1.75), Inches(0.6), Inches(0.6))
-    c.fill.solid()
-    c.fill.fore_color.rgb = rgb(CAM)
-    c.line.fill.background()
-    chu(s, x + 0.25, 1.75, 0.6, 0.6, so, co=18, dam=True, mau=NAVY, can=PP_ALIGN.CENTER, doc=MSO_ANCHOR.MIDDLE)
-    chu(s, x + 0.25, 2.5, 2.4, 0.5, ten, co=16, dam=True)
-    chu(s, x + 0.25, 2.95, 2.4, 0.6, giai, co=13, mau=XANH_NHAT)
+    o(s, x, 1.35, 2.8, 0.85, [ten, giai], co=16)
     if i < 3:
-        chu(s, x + 2.83, 2.25, 0.3, 0.5, "→", co=22, mau=CAM, dam=True)
-gach(s, 0.6, 4.0, 7.2, 2.8, [
-    [("Tab Ảnh: ", {"dam": True}), ("chọn ảnh test, chạy trên box thật và so với nhãn thật (box đỏ là đoán sai)", {})],
-    [("Tab Video, Camera realtime: ", {"dam": True}), ("hai giai đoạn trên từng khung, hiện số khung mỗi giây", {})],
-    [("Tab Kết quả: ", {"dam": True}), ("bảng kết quả các mạng đọc thẳng từ ket_qua.csv và các hình chính", {})]], co=15)
-hop(s, 8.2, 4.0, 4.5, 2.4, "0F2747", vien="24558F")
-chu(s, 8.5, 4.2, 3.9, 2.4, [[("Đã kiểm: ", {"dam": True, "mau": CAM}),
-                             ("phần phân loại của demo trên 1630 ảnh cắt test cho acc 0,5933, trùng src.evaluate.", {})],
-                            [("Giới hạn: ", {"dam": True, "mau": CAM}), ("YOLOv8s sót khoảng 60% biển trên test; cảnh khác hẳn train thì sót nhiều hơn.", {})]],
-    co=14, cach=10)
+        duong(s, (x + 2.83, 1.775), (x + 3.07, 1.775), mau=CAM, day=2.25)
+# ảnh chụp giao diện: bỏ cột cấu hình bên trái và phần tiêu đề để thấy rõ ảnh kết quả
+from PIL import Image  # noqa: E402
+_iw, _ih = Image.open(os.path.join(HINH, "h18_demo.png")).size
+TRAI, PHAI, TREN, RONG_ANH = 0.285, 0.05, 0.40, 6.3
+pic = s.shapes.add_picture(os.path.join(HINH, "h18_demo.png"), Inches(0.6), Inches(2.55), Inches(RONG_ANH),
+                           Inches(RONG_ANH * _ih * (1 - TREN) / (_iw * (1 - TRAI - PHAI))))
+pic.crop_left, pic.crop_right, pic.crop_top = TRAI, PHAI, TREN
+gach(s, 7.3, 2.6, 5.4, 2.0, [
+    [("Tab Ảnh: ", {"dam": True}), ("chạy trên ảnh tải lên hoặc ảnh test, so với nhãn thật", {})],
+    [("Tab Video, Camera: ", {"dam": True}), ("hai giai đoạn trên từng khung hình", {})],
+    [("Tab Kết quả: ", {"dam": True}), ("bảng và hình kết quả của các mạng", {})]], co=15)
+hop(s, 7.3, 4.65, 5.4, 2.1, "0F2747", vien="24558F")
+chu(s, 7.55, 4.85, 4.95, 1.8, [[("Ảnh bên trái: ", {"dam": True, "mau": CAM}),
+                                ("nhãn có 4 biển, hệ đúng 3, sót biển phụ hình xe tải. Ảnh chọn để minh hoạ.", {})],
+                               [("Giới hạn: ", {"dam": True, "mau": CAM}),
+                                ("YOLOv8s sót khoảng 60% biển trên test; cả hệ chưa được chấm trên test.", {})]], co=15, cach=10)
 
 # ------------------------------------------------------------------ 16. khó khăn
 s = slide(15, "Khó khăn và cách giải quyết", "Chi tiết ở chương 7 của báo cáo.")

@@ -21,8 +21,6 @@ Nhóm **tự xây dựng và train từ đầu** mọi mạng. Không dùng mạ
 | Bảng tham số tính tay | [`ket_qua/bang_tham_so.md`](ket_qua/bang_tham_so.md) |
 | Giao diện demo | [`demo/app.py`](demo/app.py) |
 
-Bản đầu, dài hơn, vẫn giữ để tra cứu: [`bao_cao/bao_cao.md`](bao_cao/bao_cao.md), [`bao_cao/slide.pdf`](bao_cao/slide.pdf).
-
 ## Bài toán và hai hướng làm
 
 - **Hướng A (chính): mạng phân loại tự xây.** CNN viết bằng PyTorch, phân loại 52 loại biển trên ảnh cắt 64×64. Xây từng bước. Code và `ket_qua.csv` dùng mã A0–A7, báo cáo v2 gọi bằng tên:
@@ -105,11 +103,11 @@ Phần phát hiện của demo cần `data/b0/best.pt` (output `runs_b/b0_s0/wei
 **Dựng lại bản Word và slide** bản v2 (số liệu slide nằm trong script; bảng phân công lấy từ `bao_cao_v2.md`):
 
 ```bash
-python bao_cao/tao_word.py --nguon bao_cao/bao_cao_v2.md --ra bao_cao/bao_cao_v2.docx
+python bao_cao/tao_word.py
 python bao_cao/tao_slide_v2.py
 ```
 
-Mở file Word rồi cập nhật mục lục (chuột phải → Update Field) để có số trang. Hình biểu đồ của bản v2 vẽ bằng `python -m src.ve_hinh_bao_cao --ten-moi`.
+Mở file Word rồi cập nhật mục lục (chuột phải → Update Field) để có số trang. Hình biểu đồ của bản v2 vẽ bằng `python -m src.ve_hinh_bao_cao`.
 
 ## Nguồn gốc repo
 

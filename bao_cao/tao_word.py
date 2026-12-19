@@ -1,4 +1,4 @@
-"""Dựng bản Word của báo cáo từ bao_cao/bao_cao.md (nguồn duy nhất). Không sửa bao_cao.md.
+"""Dựng bản Word của báo cáo từ bao_cao/bao_cao_v2.md (nguồn duy nhất). Không sửa file Markdown.
 
 Bố cục theo báo cáo mẫu của môn học cùng giảng viên: bìa có logo ĐHBK, mục lục tự sinh, mỗi chương một trang mới,
 hình và bảng có chú thích, số trang ở chân trang. Phần chữ giữ nguyên như bản Markdown.
@@ -6,8 +6,7 @@ hình và bảng có chú thích, số trang ở chân trang. Phần chữ giữ
 Mục lục là trường TOC của Word. Mở file lần đầu, Word hỏi "cập nhật các trường": chọn Có (hoặc chuột phải vào
 mục lục → Update Field → Update entire table) để ra số trang.
 
-Dùng (từ gốc repo): python bao_cao/tao_word.py   → bao_cao/bao_cao.docx
-                    python bao_cao/tao_word.py --nguon bao_cao/bao_cao_v2.md --ra bao_cao/bao_cao_v2.docx
+Dùng (từ gốc repo): python bao_cao/tao_word.py   → bao_cao/bao_cao_v2.docx
 """
 import os
 import re
@@ -16,14 +15,15 @@ from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 GOC = os.path.dirname(os.path.abspath(__file__))
-NGUON = os.path.join(GOC, "bao_cao.md")
-RA = os.path.join(GOC, "bao_cao.docx")
-LOGO = os.path.join(GOC, "hinh", "logo_hust.png")
+NGUON = os.path.join(GOC, "bao_cao_v2.md")
+RA = os.path.join(GOC, "bao_cao_v2.docx")
+LOGO = os.path.join(GOC, "hinh_v2", "logo_hust.png")
 FONT, CO, CO_BANG, CO_CODE = "Times New Roman", 13, 11, 9
 RONG = 16.0  # bề rộng phần chữ (cm): A4 21 cm trừ lề trái 3, phải 2
 DO = RGBColor(0xC0, 0x00, 0x00)
@@ -71,6 +71,18 @@ def truong(paragraph, lenh):
             t.text = "Chuột phải → Update Field để cập nhật mục lục."
             r._element.append(t)
     return r
+
+
+def lien_ket(paragraph, url, co=CO):
+    """Chèn địa chỉ web bấm được (chữ xanh, gạch chân)."""
+    rid = paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True)
+    h = OxmlElement("w:hyperlink")
+    h.set(qn("r:id"), rid)
+    r = paragraph.add_run(url)
+    dat_font(r, co=co)
+    r.font.color.rgb, r.font.underline = RGBColor(0x05, 0x63, 0xC1), True
+    h.append(r._element)
+    paragraph._element.append(h)
 
 
 def ke_duoi(paragraph):
@@ -277,6 +289,10 @@ def bang(doc, dong):
     th = OxmlElement("w:tblHeader")
     th.set(qn("w:val"), "true")
     trpr.append(th)
+    for hang in t.rows:  # không cắt một hàng qua hai trang
+        cs = OxmlElement("w:cantSplit")
+        cs.set(qn("w:val"), "true")
+        hang._tr.get_or_add_trPr().insert(0, cs)
     can_phai = [all(re.fullmatch(r"[\d.,%\s−+–-]*", r[j]) and r[j] for r in rows[1:] if r[j]) for j in range(n)]
     for i, r in enumerate(rows):
         for j, c in enumerate(r):
@@ -292,7 +308,7 @@ def bang(doc, dong):
                 cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
             if i == 0:
                 to_nen(cell, XAM)
-            if len(rows) <= 10 and i < len(rows) - 1:  # bảng ngắn: không cắt đôi qua hai trang
+            if len(rows) <= 15 and i < len(rows) - 1:  # bảng ngắn: không cắt đôi qua hai trang
                 p.paragraph_format.keep_with_next = True
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
@@ -334,7 +350,7 @@ def bang_md(khoi):
 def bia(doc, ten_de_tai, thong_tin, thanh_vien):
     """Bìa theo mẫu báo cáo bài tập lớn của trường (bố cục theo bìa mẫu của lớp).
 
-    thong_tin: dict Môn, Mã học phần, Mã lớp, Giảng viên hướng dẫn, Nhóm sinh viên thực hiện (đọc từ bao_cao.md).
+    thong_tin: dict Môn, Mã học phần, Mã lớp, Giảng viên hướng dẫn, Nhóm sinh viên thực hiện (đọc từ bao_cao_v2.md).
     thanh_vien: list (STT, Họ và tên, MSSV).
     """
     for chu in ("ĐẠI HỌC BÁCH KHOA HÀ NỘI", "TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG"):
@@ -355,6 +371,14 @@ def bia(doc, ten_de_tai, thong_tin, thanh_vien):
         dat_font(r, co=CO)
         r.bold = True
         dat_font(p.add_run(thong_tin.get(nhan, "")), co=CO)
+    if thong_tin.get("Mã nguồn"):
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Cm(1.5)
+        p.paragraph_format.space_after = Pt(3)
+        r = p.add_run("Mã nguồn: ")
+        dat_font(r, co=CO)
+        r.bold = True
+        lien_ket(p, thong_tin["Mã nguồn"])
     t = doc.add_table(rows=len(thanh_vien), cols=3)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False
@@ -391,8 +415,8 @@ def bia(doc, ten_de_tai, thong_tin, thanh_vien):
 def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--nguon", default=NGUON, help="file Markdown nguồn (mặc định bao_cao/bao_cao.md)")
-    ap.add_argument("--ra", default=RA, help="file Word ra (mặc định bao_cao/bao_cao.docx)")
+    ap.add_argument("--nguon", default=NGUON, help="file Markdown nguồn (mặc định bao_cao/bao_cao_v2.md)")
+    ap.add_argument("--ra", default=RA, help="file Word ra (mặc định bao_cao/bao_cao_v2.docx)")
     args = ap.parse_args()
     md = open(args.nguon, encoding="utf-8").read()
     ten = re.search(r"^# (.+)$", md, flags=re.M).group(1)
@@ -503,6 +527,14 @@ def main():
             continue
         if re.match(r"^\*Hình \d+\.", s):
             doan(doc, s.strip("*"), co=11, can=WD_ALIGN_PARAGRAPH.CENTER, nghieng=True, sau=10)
+            i += 1
+            continue
+        if re.match(r"^\*Bảng \d+\.", s):  # tên bảng đặt trên bảng, đi cùng trang với bảng
+            if doc.paragraphs[-1].text.strip():  # câu dẫn đi cùng trang với tên bảng
+                doc.paragraphs[-1].paragraph_format.keep_with_next = True
+            p = doan(doc, s.strip("*"), co=11, can=WD_ALIGN_PARAGRAPH.CENTER, nghieng=True, sau=3)
+            p.paragraph_format.space_before = Pt(4)
+            p.paragraph_format.keep_with_next = True
             i += 1
             continue
         ind = len(d) - len(d.lstrip(" "))
