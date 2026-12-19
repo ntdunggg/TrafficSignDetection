@@ -12,6 +12,7 @@ Dùng: python -m src.phan_tich_test --runs data/runs_a/a4rs_adam_lr0.001_auga3_s
 import argparse
 import collections
 import os
+import re
 
 import torch
 
@@ -35,6 +36,14 @@ CO = [(0, 12), (13, 16), (17, 24), (25, 32), (33, 48), (49, 10_000)]
 
 def ten_lop(path="du_lieu/classes.txt"):
     return [line.strip() for line in open(path, encoding="utf-8")]
+
+
+def nhan_lop(c, ten, dai=34):
+    """'13 W.245a Đi chậm' → '13 Đi chậm': bỏ mã QCVN, cắt ở ranh giới từ. dai=34 vừa đủ giữ chữ trái/phải."""
+    ten = re.sub(r"^([A-Z]\.\d+\w*(\*(Xe (tải|máy)|\S*))?|Camera)\s+", "", ten).rstrip("*")
+    if len(ten) > dai:
+        ten = ten[:dai + 1].rsplit(" ", 1)[0].rstrip(",") + "…"
+    return f"{c} {ten}"
 
 
 def main():
@@ -104,21 +113,25 @@ def main():
         # Hàng: 41 lớp có ở test. Cột: đủ 52 lớp, vì mạng có thể đoán ra lớp chỉ có ở train (ví dụ 13 → 48).
         sub = cm[present].float()
         sub = sub / sub.sum(1, keepdim=True)
-        fig, ax = plt.subplots(figsize=(14, 11))
-        im = ax.imshow(sub, cmap="Blues", vmin=0, vmax=1)
-        ax.set_xticks(range(NUM_CLASSES), range(NUM_CLASSES), fontsize=6)
+        # Báo cáo in hình ở bề rộng 16 cm (6,3 inch), nên vẽ khung nhỏ để chữ 7 pt còn khoảng 5 pt khi in.
+        fig, ax = plt.subplots(figsize=(7.6, 7.3))
+        im = ax.imshow(sub, cmap="Blues", vmin=0, vmax=1, aspect="auto")
+        ax.set_xticks(range(NUM_CLASSES), range(NUM_CLASSES), fontsize=6.5, rotation=90)
         for c in range(NUM_CLASSES):
             if c not in present:
                 ax.get_xticklabels()[c].set_color("#e34948")
-        ax.set_yticks(range(len(present)), [f"{c} {names[c][:28]}" for c in present], fontsize=7)
-        ax.set_xlabel("Lớp dự đoán")
-        ax.set_ylabel("Lớp thật")
-        ax.set_title(f"Test: hàng là {len(present)} lớp có ở test, cột là đủ {NUM_CLASSES} lớp (số đỏ: lớp không có ở test); "
-                     f"cộng {n} seed, chuẩn hoá theo hàng", fontsize=10)
-        fig.colorbar(im)
+        ax.set_yticks(range(len(present)), [nhan_lop(c, names[c]) for c in present], fontsize=7)
+        ax.set_xlabel("Lớp dự đoán (id)")
+        ax.set_ylabel("Lớp thật (id, tên)")
+        ax.set_xticks([x - 0.5 for x in range(1, NUM_CLASSES)], minor=True)
+        ax.set_yticks([y - 0.5 for y in range(1, len(present))], minor=True)
+        ax.grid(which="minor", color="#e8ecf2", lw=0.4)
+        ax.tick_params(which="minor", length=0)
+        ax.set_title(f"{len(present)} lớp có ở test, cộng {n} seed, chuẩn hoá theo hàng", fontsize=10, loc="left")
+        fig.colorbar(im, fraction=0.03, pad=0.02)
         fig.tight_layout()
         os.makedirs(os.path.dirname(args.hinh), exist_ok=True)
-        fig.savefig(args.hinh, dpi=120)
+        fig.savefig(args.hinh, dpi=200)
         print("\nĐã ghi", args.hinh)
     except ImportError:
         pass

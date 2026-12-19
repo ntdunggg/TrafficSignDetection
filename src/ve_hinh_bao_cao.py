@@ -1,4 +1,4 @@
-"""Vẽ các hình cho báo cáo (bao_cao/bao_cao.md) từ log đã có. Không train, không chấm lại gì.
+"""Vẽ các hình cho báo cáo (bao_cao/bao_cao_v2.md) từ log đã có. Không train, không chấm lại gì.
 
 Đọc:
   - data/runs_a/<lần chạy>/log.csv          (đường học của mạng phân loại, 3 seed)
@@ -7,13 +7,12 @@
   - ket_qua/b0_ket_qua*.json                (AP từng lớp của B0 trên test)
   - data/runs_a/<lần chạy>/danh_gia_test/tung_lop.csv, data/vn_signs_crops/manifest.csv (recall, số cảnh từng lớp)
   - ket_qua/ood_nen_msp.csv                 (MSP vùng nền và biển thật, ghi bằng src.ood_nen --luu)
-Ghi PNG vào bao_cao/hinh/. Hình chỉ là biểu đồ số liệu, không chứa ảnh của dataset.
+Ghi PNG vào bao_cao/hinh_v2/. Hình chỉ là biểu đồ số liệu, không chứa ảnh của dataset.
 
 Đường cong: đường liền là trung bình 3 seed, dải mờ là khoảng từ seed thấp nhất đến seed cao nhất.
 Màu lấy theo thứ tự cố định của bảng màu đã kiểm cho người mù màu (skill dataviz, palette mặc định, 4 màu đầu).
 
-Dùng (từ gốc repo): python -m src.ve_hinh_bao_cao            (hình của bao_cao.md, thư mục hinh/)
-                    python -m src.ve_hinh_bao_cao --ten-moi  (hình của bao_cao_v2.md, thư mục hinh_v2/)
+Dùng (từ gốc repo): python -m src.ve_hinh_bao_cao
 """
 import csv
 import json
@@ -25,8 +24,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 RUNS = "data/runs_a"
-OUT = "bao_cao/hinh"
-TEN_MOI = False  # --ten-moi: gọi mạng bằng tên mô tả thay cho A0–A7, ghi vào bao_cao/hinh_v2 (báo cáo v2)
+OUT = "bao_cao/hinh_v2"
+TEN_MOI = True  # gọi mạng bằng tên mô tả (LeNet, ResNet 9 conv...) thay cho mã A0–A7 dùng trong code
 DOI_TEN = {
     # chú thích, nhãn trục, tiêu đề: khớp nguyên chuỗi
     "A0 LeNet": "LeNet", "A1 VGG": "VGG nhỏ", "A2 VGG + BN": "VGG + BN", "A2 +BN": "VGG + BN",
@@ -49,7 +48,7 @@ DOI_TEN = {
     "AP50-95 của B0 (phát hiện trên ảnh gốc)": "AP50-95 của YOLOv8s (phát hiện trên ảnh gốc)",
     "Làm thêm trên A4-res-sâu: chỉ báo val": "Thử thêm trên ResNet 9 conv: chỉ báo val",
     "A4-res-sâu gán vùng nền vào một loại biển với độ tin cậy cao (gộp 3 seed)":
-        "ResNet 9 conv gán vùng nền vào một loại biển với độ tin cậy cao (gộp 3 seed)",
+        "ResNet 9 conv: độ tự tin trên biển thật và vùng nền (gộp 3 seed)",
     "A0, A1, A2: train loss về gần 0, val loss không giảm theo": "LeNet, VGG, VGG + BN: train loss về gần 0, val loss không giảm theo",
     "A3: dropout và tăng cường dữ liệu": "Dropout và tăng cường dữ liệu trên VGG + BN",
     "A4: mạng sâu hơn có train tệ hơn không?": "Mạng sâu hơn có train tệ hơn không?",
@@ -451,7 +450,7 @@ def main():
     global TEN_MOI, OUT
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ten-moi", action="store_true", help="tên mạng mô tả, ghi vào bao_cao/hinh_v2")
+    ap.add_argument("--ten-moi", action="store_true", help="giờ là mặc định, giữ lại để lệnh cũ vẫn chạy")
     if ap.parse_args().ten_moi:
         TEN_MOI, OUT = True, "bao_cao/hinh_v2"
     os.makedirs(OUT, exist_ok=True)
